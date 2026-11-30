@@ -12,6 +12,7 @@
     "@base-ui/react": "^1.8.0",
     "@clerk/nextjs": "^7.9.12",
     "@clerk/ui": "^1.39.1",
+    "@react-symbols/icons": "^1.4.1",
     "@shadcn/react": "^0.3.1",
     "class-variance-authority": "^0.7.1",
     "cmdk": "^1.1.1",
