@@ -6,8 +6,8 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 
 const X = () => {
-  const projects = useQuery(api.project.get);
-  const createProject = useMutation(api.project.create);
+  const projects = useQuery(api.projects.get);
+  const createProject = useMutation(api.projects.create);
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
