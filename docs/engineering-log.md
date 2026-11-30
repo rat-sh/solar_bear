@@ -54,3 +54,30 @@ Every feature ported or engineered in **Solar Bear** is tracked with what was bu
 - **Standalone project creation dialog (`api.projects.create`)**: Decouples M1 project creation from M3 AI prompt bootstrap (`/api/projects/create-with-prompt`) so M1 is immediately functional and testable end-to-end.
 - **Shared `ProjectIcon` component**: Keeps grid cards and `⌘K` command search consistent without duplicating status icon logic.
 
+---
+
+## PR #5 — `06-ide-layout-and-file-explorer`
+**Milestone:** M1 — IDE Foundation (3-Panel IDE Shell & File Explorer)
+
+### What Was Built
+- **File Tree Hooks (`src/features/projects/hooks/use-files.ts`)**: Added `useFiles`, `useFile`, `useFilePath`, `useUpdateFile`, `useCreateFile`, `useCreateFolder`, `useRenameFile`, `useDeleteFile`, and `useFolderContents` with optimistic folder-first alphabetical sorting.
+- **File Explorer (`src/features/projects/components/file-explorer/`)**:
+  - `constants.ts`: Depth-based indentation helper (`getItemPadding`)
+  - `loading-row.tsx`: Folder expansion skeleton spinner
+  - `create-input.tsx`: Inline file/folder creation row with live `@react-symbols/icons` previews
+  - `rename-input.tsx`: Inline rename row selecting filename stem before extension
+  - `tree-item-wrapper.tsx`: Right-click Base UI context menu (`New File`, `New Folder`, `Rename`, `Delete Permanently`)
+  - `tree.tsx` & `index.tsx`: Recursive lazy-loading tree, collapse-all key, toast error handling
+- **3-Panel Resizable IDE Shell**:
+  - `src/features/projects/components/project-id-layout.tsx` & `src/features/projects/components/project-id-view.tsx` using `react-resizable-panels` v4 (`FileExplorer | Editor Stage | Agent Chat & Swarm`) plus `Code / Canvas / Preview` workspace tabs
+  - Routes `src/app/projects/[projectId]/layout.tsx`, `page.tsx`, and `error.tsx`.
+
+### Problem Solved
+- There was no IDE workspace route or file tree UI, and Radix-based `asChild` context menus / `allotment` layout imports were incompatible with `solar_bear`'s Base UI and `react-resizable-panels` v4 stack.
+
+### Why / Architectural Rationale
+- **Reused installed `react-resizable-panels` v4** (`ResizablePanelGroup` with pixel constraints) instead of adding `allotment`, keeping the dependency footprint lean and consistent with `src/components/ui/resizable.tsx`.
+- **Callback-driven `selectedFileId` in M1**: Decouples `FileExplorer` from M2's CodeMirror tab store (`useEditor`) so users can already create, rename, delete, and inspect files + breadcrumbs before M2 starts.
+- **Base UI `ContextMenuTrigger` `render` prop + `error.tsx` boundary**: Ensures valid DOM semantics and graceful recovery when opening deleted or unauthorized project IDs.
+
+
