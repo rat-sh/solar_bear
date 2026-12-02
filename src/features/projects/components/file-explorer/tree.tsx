@@ -5,6 +5,7 @@ import { ChevronRightIcon } from "lucide-react";
 import { FileIcon, FolderIcon } from "@react-symbols/icons/utils";
 import { toast } from "sonner";
 
+import { useEditor } from "@/features/editor/hooks/use-editor";
 import {
   useCreateFile,
   useCreateFolder,
@@ -25,14 +26,10 @@ export const Tree = ({
   item,
   level = 0,
   projectId,
-  selectedFileId,
-  onSelectFile,
 }: {
   item: Doc<"files">;
   level?: number;
   projectId: Id<"projects">;
-  selectedFileId: Id<"files"> | null;
-  onSelectFile: (fileId: Id<"files"> | null) => void;
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [isRenaming, setIsRenaming] = useState(false);
@@ -48,6 +45,7 @@ export const Tree = ({
   });
   const createFile = useCreateFile();
   const createFolder = useCreateFolder();
+  const { openFile, closeTab, activeTabId } = useEditor(projectId);
 
   const folderContents = useFolderContents({
     projectId,
@@ -67,8 +65,8 @@ export const Tree = ({
   };
 
   const handleDelete = async () => {
-    if (selectedFileId === item._id) {
-      onSelectFile(null);
+    if (item.type === "file") {
+      closeTab(item._id);
     }
     try {
       await deleteFile({ id: item._id });
@@ -89,7 +87,7 @@ export const Tree = ({
           content: "",
           parentId: item._id,
         });
-        onSelectFile(fileId);
+        openFile(fileId, { pinned: true });
       } else {
         await createFolder({
           projectId,
@@ -108,7 +106,7 @@ export const Tree = ({
   };
 
   if (item.type === "file") {
-    const isActive = selectedFileId === item._id;
+    const isActive = activeTabId === item._id;
 
     if (isRenaming) {
       return (
@@ -127,8 +125,8 @@ export const Tree = ({
         item={item}
         level={level}
         isActive={isActive}
-        onClick={() => onSelectFile(item._id)}
-        onDoubleClick={() => onSelectFile(item._id)}
+        onClick={() => openFile(item._id, { pinned: false })}
+        onDoubleClick={() => openFile(item._id, { pinned: true })}
         onRename={() => setIsRenaming(true)}
         onDelete={handleDelete}
       >
@@ -183,8 +181,6 @@ export const Tree = ({
                 item={subItem}
                 level={level + 1}
                 projectId={projectId}
-                selectedFileId={selectedFileId}
-                onSelectFile={onSelectFile}
               />
             ))}
           </>
@@ -213,8 +209,6 @@ export const Tree = ({
                 item={subItem}
                 level={level + 1}
                 projectId={projectId}
-                selectedFileId={selectedFileId}
-                onSelectFile={onSelectFile}
               />
             ))}
           </>
@@ -245,8 +239,6 @@ export const Tree = ({
               item={subItem}
               level={level + 1}
               projectId={projectId}
-              selectedFileId={selectedFileId}
-              onSelectFile={onSelectFile}
             />
           ))}
         </>

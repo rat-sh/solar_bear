@@ -102,3 +102,22 @@ Every feature ported or engineered in **Solar Bear** is tracked with what was bu
 - **Callback refs inside `CodeEditor`**: Holding `onChange` and `onSave` in refs guarantees parent re-renders (e.g., dirty indicator updates) never destroy and recreate `EditorView` or reset cursor position.
 - **Auto-pin on dirty**: Calling `markDirty(projectId, fileId, true)` clears `previewTabId` if that tab was a preview tab, matching standard IDE ergonomics so unsaved edits aren't overwritten by single-clicking another file.
 - **Explicit `@codemirror/*` packages**: Installing core CodeMirror packages explicitly avoids implicit peer resolution issues across TypeScript and Next.js Turbopack.
+
+---
+
+## PR #7 — `08-editor-tabs-breadcrumbs-and-autosave`
+**Milestone:** M2 — Code Editor + Tabs (Tab Strip, Breadcrumbs, Auto-Save & IDE Wiring)
+
+### What Was Built
+- **`TopNavigation` (`src/features/editor/components/top-navigation.tsx`)**: Horizontal scrollable tab bar displaying VSCode file icons, preview tab italics, dirty indicator dots, close buttons, and double-click to pin.
+- **`FileBreadcrumbs` (`src/features/editor/components/file-breadcrumbs.tsx`)**: Hierarchical path trail (`src > components > ...`) with leaf file icon and live `"Unsaved changes..."` / `"Synced"` status indicator.
+- **`EditorView` (`src/features/editor/components/editor-view.tsx`)**: Connects `useEditor`, `useFile`, `useUpdateFile`, and `CodeEditor` with 1200ms debounced auto-save, `Ctrl/Cmd+S` immediate flush, pending-edit flush on tab switch/unmount, binary file notice, and Solar Bear empty state.
+- **IDE Wiring**: Updated `FileExplorer`, `Tree`, and `ProjectIdView` to drive `useEditor(projectId)` directly and mount `<EditorView />` inside the center resizable panel while preserving CodeMirror state across `Code / Canvas / Preview` tab switches.
+
+### Problem Solved
+- Switching tabs quickly during a debounce window could lose pending keystrokes, and `FileExplorer` was temporarily coupled via M1 callback props (`selectedFileId`) to a read-only placeholder.
+
+### Why / Architectural Rationale
+- **Flush-on-switch (`pendingEditRef`)**: Guarantees debounced edits are persisted to Convex even if the user immediately clicks another tab or closes the panel before 1200ms elapses.
+- **Visibility toggle (`visible` / `invisible`) on `editor` tab**: Matches Polaris so switching to Canvas or Preview preserves open editor scroll/cursor position instead of unmounting CodeMirror.
+- **Store-coupled `FileExplorer` + `Tree`**: Removes prop drilling and automatically opens newly created files in pinned tabs and closes tabs when deleted.
