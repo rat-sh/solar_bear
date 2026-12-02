@@ -1,15 +1,34 @@
 "use client";
 
-import { CommandIcon, TerminalSquareIcon } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  CheckCircle2Icon,
+  CommandIcon,
+  CpuIcon,
+  TerminalSquareIcon,
+  XCircleIcon,
+} from "lucide-react";
 
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import type { SqlDialectId } from "@/features/editor/extensions/language-extension";
 import { useEditorPreferences } from "@/features/editor/store/use-editor-preferences";
 import {
   detectRunnerLanguage,
+  type DetectedToolchainEntry,
   isSqlFileName,
   RUNNER_PROFILES,
 } from "@/features/runner/lib/runtime-profiles";
 import { cn } from "@/lib/utils";
+
+interface ToolchainStatusPayload {
+  dockerEngineConfigured: boolean;
+  dockerEngineUrl: string | null;
+  toolchains: DetectedToolchainEntry[];
+}
 
 export const EditorStatusBar = ({
   fileName,
@@ -23,10 +42,34 @@ export const EditorStatusBar = ({
   const terminalOpen = useEditorPreferences((s) => s.terminalOpen);
   const toggleVimMode = useEditorPreferences((s) => s.toggleVimMode);
   const setSqlDialect = useEditorPreferences((s) => s.setSqlDialect);
-  const setCommandPaletteOpen = useEditorPreferences(
-    (s) => s.setCommandPaletteOpen,
+  const openPaletteWithMode = useEditorPreferences(
+    (s) => s.openPaletteWithMode,
   );
   const setTerminalOpen = useEditorPreferences((s) => s.setTerminalOpen);
+
+  const [toolchainInfo, setToolchainInfo] =
+    useState<ToolchainStatusPayload | null>(null);
+  const [pathsOpen, setPathsOpen] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadToolchains = async () => {
+      try {
+        const res = await fetch("/api/runner");
+        if (!res.ok) return;
+        const data = (await res.json()) as ToolchainStatusPayload;
+        if (!cancelled) {
+          setToolchainInfo(data);
+        }
+      } catch {
+        // Silent when unauthenticated
+      }
+    };
+    void loadToolchains();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const langId = fileName ? detectRunnerLanguage(fileName, sqlDialect) : null;
   const profileLabel = langId
@@ -34,58 +77,122 @@ export const EditorStatusBar = ({
     : fileName?.split(".").pop()?.toUpperCase() || "TEXT";
   const showSqlPicker = Boolean(fileName && isSqlFileName(fileName));
 
+  const readyCount =
+    toolchainInfo?.toolchains.filter((t) => t.available).length ?? 0;
+
   return (
-    <footer className="h-6 px-2 bg-sidebar border-t flex items-center justify-between text-[11px] text-muted-foreground shrink-0 select-none">
-      <div className="flex items-center gap-2">
+    <footer className="h-6 bg-[#111317] border-t flex items-center justify-between text-[11px] text-muted-foreground shrink-0 select-none">
+      {/* AstroNvim Heirline-style Left Segment */}
+      <div className="flex items-center h-full">
         <button
           type="button"
           onClick={toggleVimMode}
-          title="Toggle AstroNvim Vim Modal Editing"
+          title="Default: VS Code keys (click to toggle optional Vim bindings)"
           className={cn(
-            "px-1.5 h-4 rounded font-mono font-semibold text-[10px] tracking-wide cursor-pointer transition-colors",
+            "h-full px-2.5 font-mono font-semibold text-[10px] tracking-wider cursor-pointer transition-colors flex items-center gap-1.5",
             vimMode
-              ? vimStatusText === "INSERT"
-                ? "bg-emerald-500/20 text-emerald-300"
-                : vimStatusText === "VISUAL"
-                  ? "bg-purple-500/20 text-purple-300"
-                  : "bg-sky-500/20 text-sky-300"
-              : "bg-muted text-muted-foreground",
+              ? "bg-[#bb9af7] text-[#111317]"
+              : "bg-[#50b4c8] text-[#111317]",
           )}
         >
-          {vimMode ? `VIM:${vimStatusText}` : "STD"}
+          <span>SOLAR BEAR</span>
+          <span className="opacity-75">·</span>
+          <span>{vimMode ? `VIM:${vimStatusText}` : "VSCODE"}</span>
         </button>
 
-        <span className="font-mono">
-          Ln {cursorPosition.line}, Col {cursorPosition.column}
-        </span>
+        <div className="flex items-center gap-2.5 px-2.5">
+          <span className="font-mono text-foreground/80">
+            Ln {cursorPosition.line}, Col {cursorPosition.column}
+          </span>
 
-        <span className="hidden sm:inline text-border">|</span>
+          <span className="hidden sm:inline text-border">|</span>
 
-        <span className="hidden sm:inline font-mono">{profileLabel}</span>
+          <span className="hidden sm:inline font-mono text-[#7aa2f7]">
+            {profileLabel}
+          </span>
 
-        {showSqlPicker && (
-          <select
-            aria-label="SQL dialect"
-            value={sqlDialect}
-            onChange={(e) => setSqlDialect(e.target.value as SqlDialectId)}
-            className="h-4.5 px-1 rounded border bg-background text-[10px] text-foreground outline-none cursor-pointer"
-          >
-            <option value="postgres">PostgreSQL 16</option>
-            <option value="mysql">MySQL / MariaDB</option>
-            <option value="sqlite">SQLite 3</option>
-          </select>
-        )}
+          {showSqlPicker && (
+            <select
+              aria-label="SQL dialect"
+              value={sqlDialect}
+              onChange={(e) => setSqlDialect(e.target.value as SqlDialectId)}
+              className="h-4.5 px-1 rounded border bg-background text-[10px] text-foreground outline-none cursor-pointer"
+            >
+              <option value="postgres">PostgreSQL 16</option>
+              <option value="mysql">MySQL / MariaDB</option>
+              <option value="sqlite">SQLite 3 (Local)</option>
+            </select>
+          )}
+        </div>
       </div>
 
-      <div className="flex items-center gap-2">
+      {/* AstroNvim Heirline-style Right Segment */}
+      <div className="flex items-center gap-1.5 pr-2">
+        <Popover open={pathsOpen} onOpenChange={setPathsOpen}>
+          <PopoverTrigger
+            render={
+              <button
+                type="button"
+                title="View detected JDK, Python, GCC, Node & SQL paths"
+                className="flex items-center gap-1 px-1.5 h-4 rounded hover:bg-accent hover:text-foreground cursor-pointer transition-colors"
+              />
+            }
+          >
+            <CpuIcon className="size-3 text-[#9ece6a]" />
+            <span className="hidden md:inline font-mono">
+              Toolchains{toolchainInfo ? ` (${readyCount})` : ""}
+            </span>
+          </PopoverTrigger>
+
+          <PopoverContent className="w-96 p-3" align="end">
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <h4 className="text-xs font-semibold">
+                  Resolved Runtime Paths
+                </h4>
+                <span className="text-[10px] font-mono text-muted-foreground">
+                  {toolchainInfo?.dockerEngineConfigured
+                    ? "Docker + Host"
+                    : "Host Toolchain Mode"}
+                </span>
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Detected local binaries used automatically when pressing Run (F5).
+              </p>
+              <div className="space-y-1 max-h-64 overflow-auto">
+                {toolchainInfo?.toolchains.map((tool) => (
+                  <div
+                    key={tool.id}
+                    className="flex items-start justify-between gap-2 rounded border bg-background/60 px-2 py-1.5 text-[11px]"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-medium flex items-center gap-1.5">
+                        {tool.available ? (
+                          <CheckCircle2Icon className="size-3 text-emerald-400 shrink-0" />
+                        ) : (
+                          <XCircleIcon className="size-3 text-muted-foreground shrink-0" />
+                        )}
+                        <span>{tool.label}</span>
+                      </div>
+                      <div className="font-mono text-[10px] text-muted-foreground break-all pl-4.5">
+                        {tool.path ?? "Not found on PATH"}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </PopoverContent>
+        </Popover>
+
         <button
           type="button"
-          onClick={() => setCommandPaletteOpen(true)}
+          onClick={() => openPaletteWithMode("commands")}
           className="flex items-center gap-1 px-1.5 h-4 rounded hover:bg-accent hover:text-foreground cursor-pointer transition-colors"
-          title="Open Command Palette (Ctrl+Shift+P / F1)"
+          title="Command Palette (Ctrl+Shift+P)"
         >
-          <CommandIcon className="size-3" />
-          <span className="hidden md:inline">Palette</span>
+          <CommandIcon className="size-3 text-[#50b4c8]" />
+          <span className="hidden md:inline">Ctrl+Shift+P</span>
         </button>
 
         <button
@@ -93,11 +200,11 @@ export const EditorStatusBar = ({
           onClick={() => setTerminalOpen(!terminalOpen)}
           className={cn(
             "flex items-center gap-1 px-1.5 h-4 rounded hover:bg-accent hover:text-foreground cursor-pointer transition-colors",
-            terminalOpen && "text-foreground bg-accent/60",
+            terminalOpen && "text-foreground bg-accent/70",
           )}
           title="Toggle Run Terminal (Ctrl+`)"
         >
-          <TerminalSquareIcon className="size-3" />
+          <TerminalSquareIcon className="size-3 text-[#e0af68]" />
           <span className="hidden md:inline">Console</span>
         </button>
       </div>

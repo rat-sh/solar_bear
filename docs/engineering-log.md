@@ -446,3 +446,25 @@ Every feature ported or engineered in **Solar Bear** is tracked with what was bu
 ### Why / Architectural Rationale
 - **CodeMirror `Compartment` reconfiguration for Vim & SQL dialects**: Lets users toggle AstroNvim Vim keybindings or switch SQL highlighting live without dropping unsaved buffers or undo stacks.
 - **Predefined `/api/runner` + `stdin` console**: Runs competitive-programming solutions and SQL scripts in one click (`F5`) and routes compiler/runtime/engine failures straight into the terminal pane.
+
+---
+
+## PR #23 — `24-astronvim-ui-vscode-keys-local-runner`
+**Milestone:** Pre-M7 IDE Hardening — AstroNvim Visual UX + VS Code Keybindings + Host JDK/Python/SQL Toolchain Runner
+
+### What Was Built
+- **Host Toolchain Resolver & Fallback Runner (`src/features/runner/lib/local-toolchain.ts`, `src/app/api/runner/route.ts`)**:
+  - Automatically detects real local binaries (`JAVA_HOME` / `Program Files\Java` `javac` & `java`, `uv` / `.venv` / system `python` skipping Windows Store stubs, `gcc`/`g++`, `node`, `psql`/`mysql`, plus zero-install Python `sqlite3`).
+  - `GET /api/runner` exposes resolved executable paths; `POST /api/runner` falls back cleanly to local toolchain execution in development when Docker Sandbox is offline and reports the exact `resolvedPath` in the Output terminal.
+- **AstroDark UI & Alpha Start Screen (`src/app/globals.css`, `src/features/editor/components/solar-bear-welcome.tsx`)**:
+  - Tuned `.dark` palette to AstroDark (`#16181d` / `#13151a` / `#50b4c8` cyan-teal) and replaced empty editor state with an AstroNvim-inspired `SOLAR BEAR` welcome launcher using VS Code shortcuts (`Ctrl+N`, `Ctrl+P`, `Ctrl+E`, `Ctrl+Shift+F`, `Ctrl+Shift+P`, ``Ctrl+` ``).
+- **VS Code Key Format Default + Explorer Tabs + Heirline Statusbar**:
+  - Switched `useEditorPreferences` default to `vimMode: false` (`VSCODE` keys active immediately, optional Vim toggle preserved).
+  - Upgraded `FileExplorer` with `Files` | `Bufs` | `Outline` tabs (`outline-utils.ts` + tests), `IdeCommandPalette` with `Ctrl+P` / `Ctrl+E` / `Ctrl+Shift+F` workspace word search / `Ctrl+Shift+P` / `Ctrl+N`, and `EditorStatusBar` with live resolved toolchain path popover.
+
+### Problem Solved
+- Delivered AstroNvim's visual UX and Heirline/Alpha clarity with familiar VS Code keyboard shortcuts while allowing pre-installed local JDK and Python runtimes to compile and run immediately without needing Docker Desktop running.
+
+### Why / Architectural Rationale
+- **Windows Store stub filtering + `JAVA_HOME`/AppData discovery**: Guarantees local `python` and `javac`/`java` execute real interpreters/compilers cleanly even when `PATH` puts Windows Store aliases first.
+- **Keep right sidebar docked for Solar Bear AI Chat / Blast Radius**: Matches Cursor/VS Code ergonomics while moving symbol outline into the left AstroNvim explorer tabs.
