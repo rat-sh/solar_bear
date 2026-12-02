@@ -165,3 +165,28 @@ Every feature ported or engineered in **Solar Bear** is tracked with what was bu
 - **Instance-scoped `ViewPlugin` state & `Tooltip.create(view)`**: Eliminates global mutable `EditorView` references and isolates abort controllers per editor lifecycle.
 - **Active `useAiSettingsStore` bridge**: Allows the selection toolbar (`Add to Chat`, `Explain`) and inline endpoints to respect the user's selected model immediately.
 - **Zero-noise suggestion fallback**: Returning `{ suggestion: "" }` when no AI provider key is set keeps keystrokes responsive without flooding error toasts.
+
+---
+
+## PR #10 — `11-ai-chat-and-prompt-refiner`
+**Milestone:** M3 — AI Chat + Inline Intelligence (Conversation Sidebar, Model Selector & Prompt Refiner v1)
+
+### What Was Built
+- **Server Dispatch & Cancellation Routes**:
+  - `src/app/api/messages/route.ts` & `src/app/api/messages/cancel/route.ts`: Clerk-authenticated endpoints verifying `project.ownerId === userId` via `api.system.getProjectById`, cancelling overlapping runs, persisting Convex messages, and dispatching Inngest `message/sent` events with `modelId`.
+  - `src/app/api/refine-prompt/route.ts`: **Prompt Refiner v1** analyzing raw prompts + workspace files + attached snippets via `ai@7` `Output.object` (with deterministic heuristic fallback when no LLM API key is configured).
+- **Conversation Hooks & UI (`src/features/conversations/`)**:
+  - `hooks/use-conversations.ts` (`useConversation`, `useMessages`, `useConversations`, `useCreateConversation`)
+  - `components/model-selector.tsx` (switch Gemini 2.5 Flash / Gemini 2.5 Pro / Claude Sonnet 4 / Claude 3.5 Haiku)
+  - `components/prompt-refiner-card.tsx` (interactive *"Is this what you mean?"* spec card with scope targets, clickable clarifying options, editable spec, Confirm & Run / Run Original)
+  - `components/past-conversations-dialog.tsx` & `components/conversation-sidebar.tsx` (Markdown rendering, processing/cancelled states, copy button, attached editor snippet chip, `Refine` switch).
+- **IDE Integration (`src/features/projects/components/project-id-view.tsx`)**: Replaced placeholder right panel with `<ConversationSidebar projectId={projectId} />`.
+
+### Problem Solved
+- Polaris did not verify `project.ownerId === userId` in `/api/messages` or `/api/messages/cancel`, had no model selector, and sent ambiguous raw prompts directly to an expensive coding model without pre-flight clarification.
+
+### Why / Architectural Rationale
+- **Pre-flight Prompt Refiner (`Refine` toggle on by default)**: Catches vague requests before triggering multi-turn agent tool loops, saving tokens while remaining one-click skippable (`Run Original` or toggle off).
+- **Heuristic fallback in `/api/refine-prompt`**: Keeps Prompt Refiner testable offline or before API keys are configured in `.env.local`.
+- **Server-side ownership verification (`api.system.getProjectById`)**: Enforces multi-tenant isolation on all message dispatch and cancellation endpoints.
+- **Client/Server AI Boundary (`src/lib/ai-catalog.ts` + `next.config.ts` `serverExternalPackages`)**: Split pure UI model metadata away from `@inngest/agent-kit` and marked `@inngest/agent-kit` and `@modelcontextprotocol/sdk` as server external packages so Turbopack never bundles Node `fs`/`child_process` into browser bundles or App Routes.

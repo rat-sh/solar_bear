@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-import { DEFAULT_AI_MODEL_ID } from "@/lib/ai-models";
+import { DEFAULT_AI_MODEL_ID } from "@/lib/ai-catalog";
 
 export interface AttachedCodeSnippet {
   fileName: string;
