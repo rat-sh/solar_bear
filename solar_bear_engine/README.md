@@ -19,3 +19,14 @@ uv run mypy src
 uv run pytest
 uv run bandit -r src -q
 ```
+
+## Docker Compose Stack (`api` + `postgres` + `valkey` + `nginx`)
+
+```bash
+cd solar_bear_engine
+cp .env.example .env
+docker compose up --build -d
+curl http://localhost:8080/healthz
+```
+
+`nginx` listens on `ENGINE_PORT` (default `8080`) with rate limiting (`30r/s`, burst `60`) and security headers, while `api` runs Alembic migrations (`alembic upgrade head`) on boot before serving `uvicorn`.
