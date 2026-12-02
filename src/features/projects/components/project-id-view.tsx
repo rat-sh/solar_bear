@@ -8,6 +8,7 @@ import {
   ResizablePanel,
   ResizablePanelGroup,
 } from "@/components/ui/resizable";
+import { VisualCanvas } from "@/features/canvas/components/visual-canvas";
 import { ConversationSidebar } from "@/features/conversations/components/conversation-sidebar";
 import { EditorView } from "@/features/editor/components/editor-view";
 import { cn } from "@/lib/utils";
@@ -69,7 +70,6 @@ export const ProjectIdView = ({
         <ViewTab
           label="Canvas"
           icon={LayersIcon}
-          badge="M4"
           isActive={activeView === "canvas"}
           onClick={() => setActiveView("canvas")}
         />
@@ -119,13 +119,8 @@ export const ProjectIdView = ({
         </div>
 
         {activeView === "canvas" && (
-          <div className="h-full flex flex-col items-center justify-center p-6 text-center gap-2 bg-background">
-            <LayersIcon className="size-8 text-muted-foreground/60" />
-            <p className="text-sm font-medium">Visual Canvas</p>
-            <p className="text-xs text-muted-foreground max-w-md">
-              Two-way draw.io-style architecture, ERD, and flow diagramming lands
-              in Milestone 4.
-            </p>
+          <div className="absolute inset-0">
+            <VisualCanvas projectId={projectId} />
           </div>
         )}
 

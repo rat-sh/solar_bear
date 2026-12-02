@@ -234,3 +234,17 @@ Every feature ported or engineered in **Solar Bear** is tracked with what was bu
 ### Why / Architectural Rationale
 - **`@xyflow/react` v13**: Chosen for typed interactive nodes (`ErdTableNode`, `DiagramShapeNode`) that map 1:1 to SQL migrations, API routes, and React components.
 - **Pure vector SVG builder + Canvas PNG rasterizer (`export-image.ts`)**: Avoids DOM CSS `oklch`/CORS failures common with DOM-screenshot libraries (`html-to-image`).
+
+---
+
+## PR #13 — `14-canvas-ide-integration`
+**Milestone:** M4 — Visual Canvas (IDE Workspace Integration & Verification)
+
+### What Was Built
+- **`ProjectIdView` (`src/features/projects/components/project-id-view.tsx`)**: Replaced the Milestone 4 Visual Canvas placeholder with live `<VisualCanvas projectId={projectId} />` in the `Canvas` workspace tab.
+
+### Problem Solved
+- Connected the interactive React Flow Visual Canvas and two-way Convex file sync directly into the main IDE navigation bar alongside `Code` and `Preview`.
+
+### Why / Architectural Rationale
+- **Seamless workspace tab switching**: Developers can draw tables/routes in `Canvas`, click `Sync To Code`, and switch back to `Code` to see generated SQL/TSX files immediately in File Explorer and CodeMirror without losing editor state.
