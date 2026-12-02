@@ -3,9 +3,7 @@
 import { useState } from "react";
 import {
   BotIcon,
-  ChevronRightIcon,
   Code2Icon,
-  FileCodeIcon,
   LayersIcon,
   PlayIcon,
   SparklesIcon,
@@ -16,10 +14,10 @@ import {
   ResizablePanel,
   ResizablePanelGroup,
 } from "@/components/ui/resizable";
+import { EditorView } from "@/features/editor/components/editor-view";
 import { cn } from "@/lib/utils";
 
 import { Id } from "../../../../convex/_generated/dataModel";
-import { useFile, useFilePath } from "../hooks/use-files";
 import { FileExplorer } from "./file-explorer";
 
 type WorkspaceTab = "editor" | "canvas" | "preview";
@@ -54,62 +52,6 @@ const ViewTab = ({
         </span>
       )}
     </button>
-  );
-};
-
-const EditorStagePlaceholder = ({
-  selectedFileId,
-}: {
-  selectedFileId: Id<"files"> | null;
-}) => {
-  const file = useFile(selectedFileId);
-  const filePath = useFilePath(selectedFileId);
-
-  if (!selectedFileId) {
-    return (
-      <div className="h-full flex flex-col items-center justify-center p-6 text-center gap-3 bg-background">
-        <FileCodeIcon className="size-9 text-muted-foreground/60" />
-        <div className="space-y-1 max-w-sm">
-          <p className="text-sm font-medium text-foreground">
-            Select or create a file
-          </p>
-          <p className="text-xs text-muted-foreground">
-            Use the File Explorer on the left to add files or folders. Full
-            CodeMirror 6 editing, tabs, and auto-save land in Milestone 2.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="h-full flex flex-col bg-background">
-      <div className="h-8 px-3 border-b bg-sidebar/50 flex items-center gap-1 text-xs text-muted-foreground shrink-0 overflow-x-auto">
-        {filePath?.map((segment, index) => (
-          <span key={segment._id} className="flex items-center gap-1 shrink-0">
-            {index > 0 && <ChevronRightIcon className="size-3" />}
-            <span
-              className={cn(
-                index === filePath.length - 1 && "text-foreground font-medium",
-              )}
-            >
-              {segment.name}
-            </span>
-          </span>
-        ))}
-      </div>
-      <div className="flex-1 p-4 overflow-auto font-mono text-xs text-foreground/90 whitespace-pre-wrap select-text">
-        {file === undefined ? (
-          <span className="text-muted-foreground">Loading file...</span>
-        ) : file.content ? (
-          file.content
-        ) : (
-          <span className="text-muted-foreground italic">
-            Empty file — CodeMirror 6 editor mounts here in Milestone 2.
-          </span>
-        )}
-      </div>
-    </div>
   );
 };
 
@@ -149,9 +91,6 @@ export const ProjectIdView = ({
   projectId: Id<"projects">;
 }) => {
   const [activeView, setActiveView] = useState<WorkspaceTab>("editor");
-  const [selectedFileId, setSelectedFileId] = useState<Id<"files"> | null>(
-    null,
-  );
 
   return (
     <div className="w-full h-full flex flex-col">
@@ -179,7 +118,12 @@ export const ProjectIdView = ({
       </nav>
 
       <div className="flex-1 relative overflow-hidden">
-        {activeView === "editor" && (
+        <div
+          className={cn(
+            "absolute inset-0",
+            activeView === "editor" ? "visible" : "invisible",
+          )}
+        >
           <ResizablePanelGroup orientation="horizontal" className="h-full">
             <ResizablePanel
               defaultSize={260}
@@ -187,17 +131,13 @@ export const ProjectIdView = ({
               maxSize={420}
               collapsible
             >
-              <FileExplorer
-                projectId={projectId}
-                selectedFileId={selectedFileId}
-                onSelectFile={setSelectedFileId}
-              />
+              <FileExplorer projectId={projectId} />
             </ResizablePanel>
 
             <ResizableHandle withHandle />
 
             <ResizablePanel minSize={300}>
-              <EditorStagePlaceholder selectedFileId={selectedFileId} />
+              <EditorView projectId={projectId} />
             </ResizablePanel>
 
             <ResizableHandle withHandle />
@@ -211,7 +151,7 @@ export const ProjectIdView = ({
               <ChatSwarmPlaceholder />
             </ResizablePanel>
           </ResizablePanelGroup>
-        )}
+        </div>
 
         {activeView === "canvas" && (
           <div className="h-full flex flex-col items-center justify-center p-6 text-center gap-2 bg-background">

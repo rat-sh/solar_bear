@@ -11,6 +11,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { useEditor } from "@/features/editor/hooks/use-editor";
 import { cn } from "@/lib/utils";
 
 import { Id } from "../../../../../convex/_generated/dataModel";
@@ -26,12 +27,8 @@ import { Tree } from "./tree";
 
 export const FileExplorer = ({
   projectId,
-  selectedFileId,
-  onSelectFile,
 }: {
   projectId: Id<"projects">;
-  selectedFileId: Id<"files"> | null;
-  onSelectFile: (fileId: Id<"files"> | null) => void;
 }) => {
   const [isOpen, setIsOpen] = useState(true);
   const [collapseKey, setCollapseKey] = useState(0);
@@ -45,6 +42,7 @@ export const FileExplorer = ({
 
   const createFile = useCreateFile();
   const createFolder = useCreateFolder();
+  const { openFile } = useEditor(projectId);
 
   const handleCreate = async (name: string) => {
     const mode = creating;
@@ -58,7 +56,7 @@ export const FileExplorer = ({
           content: "",
           parentId: undefined,
         });
-        onSelectFile(fileId);
+        openFile(fileId, { pinned: true });
       } else {
         await createFolder({
           projectId,
@@ -159,8 +157,6 @@ export const FileExplorer = ({
                 item={item}
                 level={0}
                 projectId={projectId}
-                selectedFileId={selectedFileId}
-                onSelectFile={onSelectFile}
               />
             ))}
           </div>
