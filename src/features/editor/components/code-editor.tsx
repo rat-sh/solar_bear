@@ -9,6 +9,9 @@ import { indentationMarkers } from "@replit/codemirror-indentation-markers";
 import { customSetup } from "../extensions/custom-setup";
 import { getLanguageExtension } from "../extensions/language-extension";
 import { minimap } from "../extensions/minimap";
+import { quickEdit } from "../extensions/quick-edit";
+import { selectionTooltip } from "../extensions/selection-tooltip";
+import { suggestion } from "../extensions/suggestion";
 import { customTheme } from "../extensions/theme";
 
 interface CodeEditorProps {
@@ -53,6 +56,9 @@ export const CodeEditor = ({
         customTheme,
         customSetup,
         languageExtension,
+        suggestion(fileName),
+        quickEdit(fileName),
+        selectionTooltip(fileName),
         keymap.of([
           indentWithTab,
           {
@@ -80,7 +86,7 @@ export const CodeEditor = ({
       viewRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- initialValue seeds editor per mounted file key
-  }, [languageExtension]);
+  }, [languageExtension, fileName]);
 
   return (
     <div ref={editorRef} className="size-full pl-2 bg-background select-text" />

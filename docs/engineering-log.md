@@ -142,3 +142,26 @@ Every feature ported or engineered in **Solar Bear** is tracked with what was bu
 - **Provider-agnostic resolver (`resolveAiSdkModel` / `resolveAgentKitModel`)**: Supports Gemini free-tier defaults and Claude flagship coding models seamlessly from a single model selector, with deterministic fallback when only one key is configured.
 - **Shared `tool-helpers.ts`**: Eliminates duplicated `getFileById` folder/file checks across `createFiles`, `createFolder`, `updateFile`, `renameFile`, and `deleteFiles`.
 - **Inngest v4 `triggers` config**: Uses the v4 `createFunction({ triggers: ... }, handler)` contract verified against installed SDK definitions.
+
+---
+
+## PR #9 — `10-inline-ai-and-quick-edit`
+**Milestone:** M3 — AI Chat + Inline Intelligence (Ghost Text, Cmd+K Quick Edit & Selection Actions)
+
+### What Was Built
+- **Inline AI Endpoints**:
+  - `src/app/api/suggestion/route.ts`: Authenticated (`Clerk`) ghost-text completion endpoint supporting the active provider/model via `resolveAiSdkModel`. Returns empty suggestion cleanly when no API key is configured.
+  - `src/app/api/quick-edit/route.ts`: Authenticated `Cmd+K` code transformation endpoint using `ai@7` `Output.object` structured generation.
+- **CodeMirror 6 Inline Extensions (`src/features/editor/extensions/`)**:
+  - `suggestion/fetcher.ts` & `suggestion/index.ts`: Debounced (`450ms`) ghost-text decoration plugin with `Tab` accept and `Escape` dismiss.
+  - `quick-edit/fetcher.ts` & `quick-edit/index.ts`: `Mod-k` (`Cmd/Ctrl+K`) inline selection editor supporting pre-populated presets and `AbortController` cleanup.
+  - `selection-tooltip.ts`: Floating selection action bar (`Add to Chat`, `Explain`, `Refactor`, `Fix`, `Quick Edit ⌘K`) wired to `useAiSettingsStore`.
+- **Editor Integration (`src/features/editor/components/code-editor.tsx`)**: Mounted `suggestion`, `quickEdit`, and `selectionTooltip` extensions.
+
+### Problem Solved
+- Polaris held `debounceTimer`, `isWaitingForSuggestion`, and `editorView` in module-level globals (causing cross-tab races and leaked listeners), left `"Add to Chat"` unwired, and returned 500s without graceful key checks.
+
+### Why / Architectural Rationale
+- **Instance-scoped `ViewPlugin` state & `Tooltip.create(view)`**: Eliminates global mutable `EditorView` references and isolates abort controllers per editor lifecycle.
+- **Active `useAiSettingsStore` bridge**: Allows the selection toolbar (`Add to Chat`, `Explain`) and inline endpoints to respect the user's selected model immediately.
+- **Zero-noise suggestion fallback**: Returning `{ suggestion: "" }` when no AI provider key is set keeps keystrokes responsive without flooding error toasts.
