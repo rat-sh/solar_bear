@@ -316,3 +316,24 @@ Every feature ported or engineered in **Solar Bear** is tracked with what was bu
 ### Why / Architectural Rationale
 - **Non-root `solarbear` user + frozen `uv.lock`**: Minimizes container attack surface while guaranteeing deterministic dependency versions across local development and CI.
 - **Nginx reverse proxy layer**: Enforces request rate limits, body caps, and security headers before traffic reaches FastAPI workers.
+
+---
+
+## PR #17 — `18-ide-blast-radius-panel`
+**Milestone:** M5 — Code Intelligence Engine (IDE Blast Radius Panel & `/api/intelligence` Proxy)
+
+### What Was Built
+- **Workspace Graph & Fallback Engine (`src/features/intelligence/lib/fallback-graph.ts`)**:
+  - `buildWorkspacePathIndex`: Reconstructs POSIX project paths from Convex hierarchical `parentId` file/folder documents.
+  - `analyzeLocalBlastRadius` & `searchLocalSymbols`: Pure TypeScript reverse-dependency BFS, TS/JS (`@/*` + relative) and Python (`from ..mod`) import resolution, symbol extraction, and caller tiering (`proven` vs `ambiguous`) verified by `bun test` (`src/features/intelligence/lib/__tests__/fallback-graph.test.ts`).
+- **Next.js Proxy Route (`src/app/api/intelligence/route.ts`)**:
+  - Clerk-authenticated `POST /api/intelligence` endpoint forwarding Convex workspace snapshots to `SOLAR_BEAR_ENGINE_URL` (`/v1/index/snapshot`, `/v1/impact`, `/v1/defines`, `/v1/callers`, `/v1/search`) using `SOLAR_BEAR_ENGINE_TOKEN`, with automatic fallback to `local-ts-fallback` when offline.
+- **IDE Inspector UI (`src/features/intelligence/components/blast-radius-panel.tsx`, `src/features/projects/components/project-id-view.tsx`)**:
+  - Docked `Blast Radius` tab next to `Agent Chat` displaying engine mode badge (`Python Engine` / `Local Graph`), impact metrics, configurable hop depth (`2`–`10`), color-coded hop badges (`1 hop`, `2 hops`, `3+ hops`), symbol callers, workspace symbol search, and click-to-open navigation in CodeMirror.
+
+### Problem Solved
+- Brought Genesis Kit / `solar_bear_engine` dependency impact visibility directly into the IDE so developers can inspect transitive blast radius and caller confidence before editing shared modules.
+
+### Why / Architectural Rationale
+- **Seamless online/offline hybrid proxy**: Uses the full Python AST + `tree-sitter` backend when `SOLAR_BEAR_ENGINE_URL` is running while guaranteeing instant zero-setup UX via the pure TypeScript fallback graph.
+- **Mounted `ConversationSidebar` across tab switches**: Preserves active chat and Prompt Refiner state while developers inspect Blast Radius in the right sidebar.
