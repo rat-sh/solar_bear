@@ -124,3 +124,38 @@ class ApiToken(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
     )
+
+
+class VerificationReceipt(Base):
+    """Immutable sandbox execution receipt with workspace SHA-256 and idempotency key."""
+
+    __tablename__ = "verification_receipts"
+    __table_args__ = (
+        Index(
+            "ix_verification_receipts_project_idempotency",
+            "project_id",
+            "idempotency_key",
+            unique=True,
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    receipt_id: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
+    project_id: Mapped[str] = mapped_column(String(128), index=True, nullable=False)
+    idempotency_key: Mapped[str] = mapped_column(String(128), nullable=False)
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="queued")
+    command: Mapped[str] = mapped_column(String(512), nullable=False)
+    image: Mapped[str] = mapped_column(String(256), nullable=False)
+    network_mode: Mapped[str] = mapped_column(String(32), nullable=False, default="none")
+    workspace_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    file_hashes_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    isolation_spec_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
+    exit_code: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    stdout: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    stderr: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    duration_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    timed_out: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

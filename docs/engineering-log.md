@@ -337,3 +337,25 @@ Every feature ported or engineered in **Solar Bear** is tracked with what was bu
 ### Why / Architectural Rationale
 - **Seamless online/offline hybrid proxy**: Uses the full Python AST + `tree-sitter` backend when `SOLAR_BEAR_ENGINE_URL` is running while guaranteeing instant zero-setup UX via the pure TypeScript fallback graph.
 - **Mounted `ConversationSidebar` across tab switches**: Preserves active chat and Prompt Refiner state while developers inspect Blast Radius in the right sidebar.
+
+---
+
+## PR #18 — `19-engine-sandbox-and-receipts`
+**Milestone:** M6 — Sandbox Verification + Preview (Docker Sandbox Runner, Immutable Receipts & Idempotency)
+
+### What Was Built
+- **Database Schema (`solar_bear_engine/src/solar_bear_engine/db/models.py`, `alembic/versions/0002_verification_receipts.py`)**:
+  - Added `VerificationReceipt` with composite unique `(project_id, idempotency_key)` constraint, deterministic SHA-256 `workspace_hash` + `file_hashes_json`, `isolation_spec_json`, exit code, stdout/stderr, duration, and completion timestamp.
+- **Ephemeral Docker Sandbox Runner (`src/solar_bear_engine/sandbox/runner.py`)**:
+  - Enforces `--network=none` for verification (`bridge` optional for preview), read-only `/workspace:ro` bind mounts with path-traversal rejection, `cap_drop=["ALL"]`, `no-new-privileges:true`, CPU (`1.0 vCPU`), RAM (`512m`), PID (`64`) limits, timeout termination (`container.kill()`), and unconditional cleanup (`container.remove(force=True)`).
+- **Idempotent Service & API (`src/solar_bear_engine/sandbox/service.py`, `api/routes_sandbox.py`)**:
+  - `POST /v1/sandbox/verify` supporting `Idempotency-Key` header deduplication across concurrent workers (`IntegrityError` race recovery + immutable terminal receipts).
+  - `GET /v1/sandbox/receipts/{receipt_id}` and `GET /v1/sandbox/receipts?project_id=...`.
+- **Tests (`tests/test_sandbox.py`)**: Verified container isolation arguments, path traversal guard, timeout cleanup, concurrent `ThreadPoolExecutor` idempotency, and authenticated API receipts.
+
+### Problem Solved
+- Provides isolated, reproducible code verification with tamper-evident SHA-256 receipts and safe retry semantics via `Idempotency-Key`.
+
+### Why / Architectural Rationale
+- **Composite `(project_id, idempotency_key)` DB uniqueness + `IntegrityError` handling**: Prevents duplicate container spawns even under simultaneous parallel requests without external lock brokers.
+- **Explicit capability drops & read-only root/workspace mounts**: Prevents untrusted project scripts from modifying workspace files or reaching external networks during verification.

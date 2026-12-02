@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
   "alembic>=1.14.0",
+  "docker>=7.1.0",
   "fastapi>=0.115.6",
   "httpx>=0.28.1",
   "psycopg[binary]>=3.2.3",
@@ -51,5 +52,11 @@ strict = true
 mypy_path = "src"
 
 [[tool.mypy.overrides]]
-module = ["tree_sitter", "tree_sitter_javascript", "tree_sitter_typescript"]
+module = [
+  "docker",
+  "docker.*",
+  "tree_sitter",
+  "tree_sitter_javascript",
+  "tree_sitter_typescript",
+]
 ignore_missing_imports = true
