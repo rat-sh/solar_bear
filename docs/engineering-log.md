@@ -211,3 +211,26 @@ Every feature ported or engineered in **Solar Bear** is tracked with what was bu
 ### Why / Architectural Rationale
 - **Typed structured node metadata**: Storing `columns`, `method`, and `path` cleanly inside `CanvasNodeData` enables deterministic two-way sync without brittle regex hacks over visual shapes.
 - **Pure dependency-free `src/features/canvas/lib/*`**: Allows instant server/client execution and fast `bun test` verification independent of React Flow DOM mounting.
+
+---
+
+## PR #12 — `13-visual-canvas-ui-and-libraries`
+**Milestone:** M4 — Visual Canvas (React Flow UI, Custom Shape Libraries & Import/Export)
+
+### What Was Built
+- **Convex Canvas Hooks (`src/features/canvas/hooks/use-canvases.ts`)**: Real-time `useCanvases`, `useGetOrCreateCanvas`, and `useSaveCanvas`.
+- **Shape Libraries & Templates (`src/features/canvas/lib/palette-catalog.ts`)**: 14 shapes across System Architecture, Database ERD, API Flow, User Flow, and Component Tree, with starter diagrams per mode.
+- **Custom Interactive Nodes**:
+  - `src/features/canvas/components/nodes/erd-table-node.tsx`: Editable table name, PK toggle, inline column add/remove, typed columns.
+  - `src/features/canvas/components/nodes/diagram-shape-node.tsx`: Category-badged architecture/API/UX/component cards with double-click inline rename and 4-way connection handles.
+- **Canvas Workspace (`src/features/canvas/components/`)**:
+  - `shape-palette.tsx`: Drag-and-drop and click-to-insert shape sidebar
+  - `mermaid-dialog.tsx`: Interactive Mermaid import/export modal
+  - `export-image.ts` & `visual-canvas.tsx`: React Flow canvas with dark grid, minimap, controls, debounced Convex persistence, `Sync From Code`, `Sync To Code`, SVG, PNG, and Mermaid actions.
+
+### Problem Solved
+- Provided a native draw.io-style visual modeling environment inside the IDE without requiring manual Mermaid authoring, while keeping PNG/SVG/Mermaid exports available.
+
+### Why / Architectural Rationale
+- **`@xyflow/react` v13**: Chosen for typed interactive nodes (`ErdTableNode`, `DiagramShapeNode`) that map 1:1 to SQL migrations, API routes, and React components.
+- **Pure vector SVG builder + Canvas PNG rasterizer (`export-image.ts`)**: Avoids DOM CSS `oklch`/CORS failures common with DOM-screenshot libraries (`html-to-image`).
