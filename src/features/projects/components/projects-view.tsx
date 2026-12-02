@@ -5,12 +5,12 @@ import Image from "next/image";
 import { Poppins } from "next/font/google";
 import { SparkleIcon } from "lucide-react";
 import { FaGithub } from "react-icons/fa";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
 import { cn } from "@/lib/utils";
 
+import { ImportGithubDialog } from "./import-github-dialog";
 import { Navbar } from "./navbar";
 import { NewProjectDialog } from "./new-project-dialog";
 import { ProjectsCommandDialog } from "./projects-command-dialog";
@@ -24,6 +24,7 @@ const brandFont = Poppins({
 export const ProjectsView = () => {
   const [commandDialogOpen, setCommandDialogOpen] = useState(false);
   const [newProjectDialogOpen, setNewProjectDialogOpen] = useState(false);
+  const [importDialogOpen, setImportDialogOpen] = useState(false);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -35,6 +36,9 @@ export const ProjectsView = () => {
         } else if (key === "j") {
           e.preventDefault();
           setNewProjectDialogOpen(true);
+        } else if (key === "i") {
+          e.preventDefault();
+          setImportDialogOpen(true);
         }
       }
     };
@@ -52,6 +56,10 @@ export const ProjectsView = () => {
       <NewProjectDialog
         open={newProjectDialogOpen}
         onOpenChange={setNewProjectDialogOpen}
+      />
+      <ImportGithubDialog
+        open={importDialogOpen}
+        onOpenChange={setImportDialogOpen}
       />
       <div className="min-h-screen bg-sidebar flex flex-col">
         <Navbar />
@@ -94,16 +102,12 @@ export const ProjectsView = () => {
               </Button>
               <Button
                 variant="outline"
-                onClick={() =>
-                  toast.info(
-                    "GitHub repository import is scheduled for Milestone 6.",
-                  )
-                }
+                onClick={() => setImportDialogOpen(true)}
                 className="h-full items-start justify-start p-4 bg-background border flex flex-col gap-6 rounded-none"
               >
                 <div className="flex items-center justify-between w-full">
                   <FaGithub className="size-4" />
-                  <Kbd className="bg-accent border">M6</Kbd>
+                  <Kbd className="bg-accent border">⌘I</Kbd>
                 </div>
                 <span className="text-sm">Import GitHub</span>
               </Button>

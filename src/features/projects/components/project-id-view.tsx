@@ -23,6 +23,7 @@ import { VerificationBadge } from "@/features/sandbox/components/verification-ba
 import { cn } from "@/lib/utils";
 
 import { Id } from "../../../../convex/_generated/dataModel";
+import { ExportPopover } from "./export-popover";
 import { FileExplorer } from "./file-explorer";
 
 type WorkspaceTab = "editor" | "canvas" | "preview";
@@ -96,6 +97,7 @@ export const ProjectIdView = ({
         />
         <div className="ml-auto pr-2 flex items-center gap-2">
           <VerificationBadge projectId={projectId} />
+          <ExportPopover projectId={projectId} />
         </div>
       </nav>
 

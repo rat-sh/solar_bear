@@ -381,3 +381,25 @@ Every feature ported or engineered in **Solar Bear** is tracked with what was bu
 ### Why / Architectural Rationale
 - **Lazy mount (`previewMounted` state) with preserved visibility**: Defers heavy WebContainer boot until the user clicks `Preview`, then keeps the dev server alive when toggling back to `Code` or `Canvas`.
 - **Base UI + `react-resizable-panels` consistency**: Migrated Polaris's Allotment/Radix preview layout onto Solar Bear's unified panel and Base UI primitives without adding duplicate UI dependencies.
+
+---
+
+## PR #20 — `21-github-import-export`
+**Milestone:** M6 — Sandbox Verification + Preview (GitHub Repository Import & Export)
+
+### What Was Built
+- **Convex System Helpers (`convex/system.ts`)**: Added `createProject`, `cleanup`, `generateUploadUrl`, `createFile`, `createBinaryFile`, `updateImportStatus`, `updateExportStatus`, and `getProjectFilesWithUrls` guarded by `SOLAR_BEAR_INTERNAL_KEY`.
+- **Inngest Background Pipelines (`src/features/projects/inngest/`, `src/app/api/inngest/route.ts`)**:
+  - `importGithubRepo`: Resolves repository `default_branch` dynamically, sorts folders shallowest-first, and imports both UTF-8 text files and binary assets (`isbinaryfile` -> Convex storage).
+  - `exportToGithub`: Creates repositories via Octokit, builds blobs/trees/commits with cycle-safe path construction, updates the target default branch ref, and supports `github/export.cancel`.
+- **Authenticated GitHub APIs (`src/app/api/github/`)**:
+  - Shared `requireGithubAuth` + `authorizeProjectOwner` (`src/app/api/github/_lib.ts`) enforcing `project.ownerId === userId` across `/api/github/export`, `/api/github/export/cancel`, `/api/github/export/reset`, and `/api/github/import`.
+- **IDE UI & Tests**:
+  - `ImportGithubDialog` (`projects-view.tsx`, `⌘I` shortcut), `ExportPopover` (`project-id-view.tsx`), `github-utils.ts` + unit tests (`github-utils.test.ts`).
+
+### Problem Solved
+- Completed full two-way GitHub repository import and export while fixing Polaris's hardcoded `main`/`master` branch assumption and missing `ownerId` checks on export/cancel/reset routes.
+
+### Why / Architectural Rationale
+- **Shared `_lib.ts` auth & ownership guard**: Eliminates duplicated OAuth token extraction and ensures every export mutation validates `project.ownerId === userId` server-side.
+- **Dynamic `default_branch` resolution**: Supports GitHub repositories using arbitrary default branches (`main`, `master`, `trunk`, `develop`) without fallback failures.
