@@ -190,3 +190,24 @@ Every feature ported or engineered in **Solar Bear** is tracked with what was bu
 - **Heuristic fallback in `/api/refine-prompt`**: Keeps Prompt Refiner testable offline or before API keys are configured in `.env.local`.
 - **Server-side ownership verification (`api.system.getProjectById`)**: Enforces multi-tenant isolation on all message dispatch and cancellation endpoints.
 - **Client/Server AI Boundary (`src/lib/ai-catalog.ts` + `next.config.ts` `serverExternalPackages`)**: Split pure UI model metadata away from `@inngest/agent-kit` and marked `@inngest/agent-kit` and `@modelcontextprotocol/sdk` as server external packages so Turbopack never bundles Node `fs`/`child_process` into browser bundles or App Routes.
+
+---
+
+## PR #11 — `12-canvas-schema-and-sync-engine`
+**Milestone:** M4 — Visual Canvas (Convex Persistence & Two-Way Code Sync Engine)
+
+### What Was Built
+- **Convex Persistence (`convex/schema.ts`, `convex/canvases.ts`)**: Added the `canvases` table (`architecture`, `erd`, `api-flow`, `user-flow`, `component-tree`) indexed by `by_project` and `by_project_kind`, with `getByProject`, `getOrCreate`, and `save` mutations guarded by `authorizeProjectAccess`.
+- **Two-Way Sync Engine (`src/features/canvas/lib/`)**:
+  - `types.ts`: Typed canvas graph model (`CanvasNode`, `CanvasEdge`, `ErdColumn`, 14 shape variants)
+  - `code-generators.ts`: Canvas -> Code (`generateSqlMigration`, `generateApiRoutesCode`, `generateComponentTreeCode`, `generateArchitectureSpec`)
+  - `code-parsers.ts`: Code -> Canvas (`parseSqlToCanvas`, `parseApiFilesToCanvas`, `parseReactComponentsToCanvas`)
+  - `mermaid-codec.ts`: Bidirectional Mermaid `erDiagram` and `flowchart TD` import/export
+  - `__tests__/sync-engine.test.ts`: Unit tests covering SQL round-trip, API route & React tree extraction, and Mermaid import/export.
+
+### Problem Solved
+- Traditional AI IDEs force developers to write brittle Mermaid text for diagrams with zero connection to actual SQL schemas, API endpoints, or component trees.
+
+### Why / Architectural Rationale
+- **Typed structured node metadata**: Storing `columns`, `method`, and `path` cleanly inside `CanvasNodeData` enables deterministic two-way sync without brittle regex hacks over visual shapes.
+- **Pure dependency-free `src/features/canvas/lib/*`**: Allows instant server/client execution and fast `bun test` verification independent of React Flow DOM mounting.

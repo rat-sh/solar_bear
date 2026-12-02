@@ -9,6 +9,7 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as canvases from "../canvases.js";
 import type * as conversations from "../conversations.js";
 import type * as files from "../files.js";
 import type * as projects from "../projects.js";
@@ -22,6 +23,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  canvases: typeof canvases;
   conversations: typeof conversations;
   files: typeof files;
   projects: typeof projects;
