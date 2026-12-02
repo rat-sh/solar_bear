@@ -269,3 +269,29 @@ Every feature ported or engineered in **Solar Bear** is tracked with what was bu
 ### Why / Architectural Rationale
 - **Standalone Python service inside `solar_bear/solar_bear_engine/`**: Keeps Python dependencies, `.venv`, and Docker infrastructure cleanly isolated from Next.js while recording all Milestone 5 PRs in the single `rat-sh/solar_bear` Git graph.
 - **SQLAlchemy 2.0 + SQLite/PostgreSQL dual support**: Uses PostgreSQL 16 in Docker/production and zero-infra SQLite in fast unit/CI runs.
+
+---
+
+## PR #15 — `16-engine-indexer-and-graph-api`
+**Milestone:** M5 — Code Intelligence Engine (Python AST + tree-sitter Indexer & Graph Query API)
+
+### What Was Built
+- **Code Extraction**:
+  - `src/solar_bear_engine/indexer/extractor_python.py`: Python `ast` scanner extracting qualified symbols (`Class.method`), imports (`sys.stdlib_module_names`), aliases, inheritance, and calls.
+  - `src/solar_bear_engine/indexer/extractor_js.py`: `tree-sitter` JS/JSX/TS/TSX extractor handling ESM/CommonJS imports, bindings, functions, classes, interfaces, types, enums, and call sites.
+  - `src/solar_bear_engine/indexer/resolver.py`: Python relative/package import resolver, JS relative + `tsconfig.json`/`jsconfig.json` path alias (`@/*`) resolver, runtime/package/unresolved classification.
+- **Global Graph Assembly & Incremental Cache (`src/solar_bear_engine/indexer/graph_builder.py`)**:
+  - Supports both disk workspaces (`index_workspace_path`) and Convex/cloud file snapshots (`index_snapshot_files`)
+  - Language-isolated 3-tier call resolution (`proven`, `ambiguous` up to 8 candidates, `unresolved` counted)
+  - Incremental `FileExtractionCache` by stat stamp / content hash while re-resolving cross-file edges globally.
+- **Graph Queries & FastAPI Endpoints (`src/solar_bear_engine/query/graph_queries.py`, `api/routes_graph.py`)**:
+  - `POST /v1/index/snapshot`, `POST /v1/index/workspace`
+  - `GET /v1/impact`, `/v1/callers`, `/v1/callees`, `/v1/search`, `/v1/defines`, `/v1/scope`, `/v1/path`
+- **Tests (`tests/test_indexer.py`, `tests/test_graph_api.py`)**.
+
+### Problem Solved
+- Translated Genesis Kit's graph indexing and BFS query semantics into a clean, type-safe Python FastAPI service with true `tree-sitter` AST JS/TS parsing and HTTP snapshot support for Convex workspaces.
+
+### Why / Architectural Rationale
+- **Both `index_snapshot_files` and `index_workspace_path`**: Allows Solar Bear IDE's Convex-backed cloud files to be indexed instantaneously alongside local disk repositories.
+- **3-tier confidence resolution (`proven` / `ambiguous` / `unresolved`)**: Prevents agents from acting on guessed symbol matches when multiple functions share a name.
