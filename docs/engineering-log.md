@@ -424,3 +424,25 @@ Every feature ported or engineered in **Solar Bear** is tracked with what was bu
 ### Why / Architectural Rationale
 - **Separate `/run_in/stdin.txt:ro` mount**: Passes arbitrary DSA test inputs without shell interpolation or mutating `/workspace`.
 - **Per-profile `pids_limit` (128 for JVM/DB, 64 otherwise) & conditional `/tmp` exec**: Prevents JVM thread creation failures and `noexec` binary blocks while maintaining strict network/capability isolation.
+
+---
+
+## PR #22 — `23-ide-astronvim-dsa-runner`
+**Milestone:** Pre-M7 IDE Hardening — AstroNvim Vim Mode, Command Palette, DSA & SQL Workbench
+
+### What Was Built
+- **Multi-Language & SQL Highlighting (`src/features/editor/extensions/language-extension.ts`)**: Added `@codemirror/lang-cpp` (C/C++), `@codemirror/lang-java` (Java), and `@codemirror/lang-sql` with live PostgreSQL, MySQL, and SQLite dialect switching.
+- **AstroNvim Modal Editing & Status Bar (`src/features/editor/`)**:
+  - `store/use-editor-preferences.ts`: Zustand IDE preferences (`vimMode`, `vimStatusText`, `cursorPosition`, `sqlDialect`, `commandPaletteOpen`, `terminalOpen`).
+  - `components/code-editor.tsx`: Live `@replit/codemirror-vim` `Compartment` toggle (preserving unsaved buffers/history), `:w` Ex command hooked to Convex save, `F5`/`Mod-Enter` quick run, and cursor position tracking.
+  - `components/editor-status-bar.tsx`: Bottom statusline with `VIM:NORMAL/INSERT/VISUAL` vs `STD` toggle, cursor position, active runtime/SQL dialect switcher, palette trigger, and console toggle.
+- **Predefined DSA & SQL Code Runner (`src/features/runner/`, `src/app/api/runner/route.ts`, `top-navigation.tsx`, `editor-view.tsx`)**:
+  - `useCodeRunner`, `runtime-profiles.ts` (+ `bun test`), `RunnerConsole` (Output terminal with red compiler/runtime diagnostics, `Input (stdin)` tab for DSA test cases, and session Run History), and `POST /api/runner` forwarding runs to `solar_bear_engine` `/v1/sandbox/run`.
+- **Command Palette (`src/features/projects/components/ide-command-palette.tsx`)**: `Ctrl+Shift+P` / `F1` / `Ctrl+P` fuzzy file jump + IDE/SQL/Vim/Run actions without AI.
+
+### Problem Solved
+- Made Solar Bear a fully self-sufficient AstroNvim-style IDE and DSA/SQL workbench (C, C++, Java, Python, JS/TS, PostgreSQL, MySQL, SQLite) with zero AI or manual CLI command dependency.
+
+### Why / Architectural Rationale
+- **CodeMirror `Compartment` reconfiguration for Vim & SQL dialects**: Lets users toggle AstroNvim Vim keybindings or switch SQL highlighting live without dropping unsaved buffers or undo stacks.
+- **Predefined `/api/runner` + `stdin` console**: Runs competitive-programming solutions and SQL scripts in one click (`F5`) and routes compiler/runtime/engine failures straight into the terminal pane.
