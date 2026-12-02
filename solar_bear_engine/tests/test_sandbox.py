@@ -151,6 +151,7 @@ class _CountingRunner(DockerSandboxRunner):
         files: list[SandboxFileInput],
         command: str,
         spec: SandboxIsolationSpec,
+        stdin: str = "",
     ) -> SandboxExecutionResult:
         self.invocations += 1
         return SandboxExecutionResult(

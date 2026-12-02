@@ -403,3 +403,24 @@ Every feature ported or engineered in **Solar Bear** is tracked with what was bu
 ### Why / Architectural Rationale
 - **Shared `_lib.ts` auth & ownership guard**: Eliminates duplicated OAuth token extraction and ensures every export mutation validates `project.ownerId === userId` server-side.
 - **Dynamic `default_branch` resolution**: Supports GitHub repositories using arbitrary default branches (`main`, `master`, `trunk`, `develop`) without fallback failures.
+
+---
+
+## PR #21 — `22-engine-dsa-sql-runners`
+**Milestone:** Pre-M7 IDE Hardening — Multi-Language & SQL Sandbox Runtime Profiles
+
+### What Was Built
+- **Predefined Language & SQL Profiles (`solar_bear_engine/src/solar_bear_engine/sandbox/profiles.py`)**:
+  - Added deterministic isolated build/run profiles (`python`, `cpp`, `c`, `java`, `javascript`, `typescript`, `postgres`, `mysql`, `sqlite`) with `shlex.quote` escaping, `Java` public/main class resolution, ephemeral UNIX-socket PostgreSQL/MariaDB execution, and in-memory SQLite formatting.
+- **Sandbox Runner & Service Upgrades (`runner.py`, `service.py`, `routes_sandbox.py`)**:
+  - Added read-only `/run_in/stdin.txt:ro` input staging (`stdin`) for DSA competitive programming runs.
+  - Added `allow_exec_scratch` flag on `SandboxIsolationSpec` (permitting `/tmp` binary execution only for compiled/DB profiles while keeping `/workspace:ro`, `--network=none`, and `cap_drop=["ALL"]`).
+  - Added `GET /v1/sandbox/profiles` and `POST /v1/sandbox/run` endpoints.
+- **Tests (`tests/test_runner_profiles.py`)**: Verified profile auto-detection, compiled scratch mounts, stdin bind mounts, SQL commands, and API endpoints.
+
+### Problem Solved
+- Enables single-click DSA (C, C++, Java, Python, JS/TS) and SQL (PostgreSQL, MySQL/MariaDB, SQLite) execution inside isolated Docker sandboxes without requiring users to type manual compile/DB startup commands or enable AI.
+
+### Why / Architectural Rationale
+- **Separate `/run_in/stdin.txt:ro` mount**: Passes arbitrary DSA test inputs without shell interpolation or mutating `/workspace`.
+- **Per-profile `pids_limit` (128 for JVM/DB, 64 otherwise) & conditional `/tmp` exec**: Prevents JVM thread creation failures and `noexec` binary blocks while maintaining strict network/capability isolation.
