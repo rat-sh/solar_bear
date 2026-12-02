@@ -9,6 +9,11 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from solar_bear_engine.db.models import VerificationReceipt, utc_now
+from solar_bear_engine.sandbox.profiles import (
+    LanguageId,
+    build_run_command,
+    detect_language,
+)
 from solar_bear_engine.sandbox.runner import (
     DockerSandboxRunner,
     SandboxFileInput,
@@ -220,3 +225,85 @@ def list_receipts(db: Session, project_id: str, limit: int = 20) -> list[Receipt
         .limit(limit)
     )
     return [_serialize_receipt(r) for r in records]
+
+
+def submit_code_run(
+    *,
+    db: Session,
+    project_id: str,
+    files: list[SandboxFileInput],
+    entry_path: str,
+    language: LanguageId | None = None,
+    stdin: str = "",
+    idempotency_key: str | None = None,
+    timeout_seconds: int | None = None,
+    runner: DockerSandboxRunner | None = None,
+) -> tuple[LanguageId, ReceiptPayload]:
+    """Resolve predefined DSA/SQL runtime profile, execute with stdin, and record receipt."""
+    resolved_lang = detect_language(entry_path, language)
+    profile, command = build_run_command(
+        language=resolved_lang,
+        entry_path=entry_path,
+        files=files,
+    )
+    effective_timeout = timeout_seconds if timeout_seconds is not None else profile.timeout_seconds
+    workspace_hash, file_hashes = compute_workspace_hashes(files)
+    effective_key = (
+        idempotency_key.strip()
+        if idempotency_key and idempotency_key.strip()
+        else f"run-{uuid.uuid4().hex[:24]}"
+    )
+
+    existing = _find_by_idempotency(db, project_id, effective_key)
+    if existing is not None:
+        return resolved_lang, _serialize_receipt(existing, replayed=True)
+
+    spec = SandboxIsolationSpec(
+        image=profile.image,
+        network_mode="none",
+        mem_limit=profile.mem_limit,
+        pids_limit=profile.pids_limit,
+        timeout_seconds=effective_timeout,
+        allow_exec_scratch=profile.allow_exec_scratch,
+    )
+
+    receipt = VerificationReceipt(
+        receipt_id=uuid.uuid4().hex,
+        project_id=project_id,
+        idempotency_key=effective_key,
+        status="queued",
+        command=command,
+        image=spec.image,
+        network_mode=spec.network_mode,
+        workspace_hash=workspace_hash,
+        file_hashes_json=json.dumps(file_hashes, sort_keys=True),
+        isolation_spec_json=json.dumps(spec.to_dict(), sort_keys=True),
+    )
+
+    try:
+        db.add(receipt)
+        db.commit()
+        db.refresh(receipt)
+    except IntegrityError:
+        db.rollback()
+        winner = _find_by_idempotency(db, project_id, effective_key)
+        if winner is not None:
+            return resolved_lang, _serialize_receipt(winner, replayed=True)
+        raise
+
+    receipt.status = "running"
+    db.commit()
+
+    active_runner = runner or DockerSandboxRunner()
+    result = active_runner.run(files=files, command=command, spec=spec, stdin=stdin)
+
+    receipt.status = "passed" if result.passed else "failed"
+    receipt.exit_code = result.exit_code
+    receipt.stdout = result.stdout
+    receipt.stderr = result.stderr
+    receipt.duration_ms = result.duration_ms
+    receipt.timed_out = result.timed_out
+    receipt.completed_at = utc_now()
+    db.commit()
+    db.refresh(receipt)
+    return resolved_lang, _serialize_receipt(receipt, replayed=False)
