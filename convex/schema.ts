@@ -64,4 +64,21 @@ export default defineSchema({
   })
     .index("by_conversation", ["conversationId"])
     .index("by_project_status", ["projectId", "status"]),
+
+  canvases: defineTable({
+    projectId: v.id("projects"),
+    name: v.string(),
+    kind: v.union(
+      v.literal("architecture"),
+      v.literal("erd"),
+      v.literal("api-flow"),
+      v.literal("user-flow"),
+      v.literal("component-tree"),
+    ),
+    nodesJson: v.string(),
+    edgesJson: v.string(),
+    updatedAt: v.number(),
+  })
+    .index("by_project", ["projectId"])
+    .index("by_project_kind", ["projectId", "kind"]),
 });
