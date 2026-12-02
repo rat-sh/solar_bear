@@ -295,3 +295,24 @@ Every feature ported or engineered in **Solar Bear** is tracked with what was bu
 ### Why / Architectural Rationale
 - **Both `index_snapshot_files` and `index_workspace_path`**: Allows Solar Bear IDE's Convex-backed cloud files to be indexed instantaneously alongside local disk repositories.
 - **3-tier confidence resolution (`proven` / `ambiguous` / `unresolved`)**: Prevents agents from acting on guessed symbol matches when multiple functions share a name.
+
+---
+
+## PR #16 — `17-engine-docker-nginx-ci`
+**Milestone:** M5 — Code Intelligence Engine (Docker Compose + Nginx Reverse Proxy + GitHub Actions CI)
+
+### What Was Built
+- **Containerization (`solar_bear_engine/`)**:
+  - `.dockerignore`: Excludes local virtual environments, caches, SQLite DBs, and tests from Docker build context.
+  - `Dockerfile`: Python 3.12-slim multi-stage `uv` dependency install running under a dedicated non-root `solarbear` user with `/healthz` healthcheck and automatic `alembic upgrade head` on startup.
+  - `nginx/nginx.conf`: Reverse proxy upstreaming to `api:8000` with `limit_req_zone` (`30r/s`, burst `60`, HTTP `429`), 16 MB snapshot body support, and hardening headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`).
+  - `docker-compose.yml`: Full production-shaped stack (`postgres:16-alpine`, `valkey/valkey:8-alpine`, `api`, `nginx:1.27-alpine`) with service healthchecks and persistent volumes.
+- **CI Pipeline (`.github/workflows/engine-ci.yml`)**:
+  - Runs `ruff check .`, `mypy src`, `pytest -v`, `bandit -r src -q`, `docker compose config -q`, and `docker/build-push-action` image validation on pushes/PRs touching `solar_bear_engine/**`.
+
+### Problem Solved
+- Packaged the Python Code Intelligence Engine into a reproducible multi-container stack with PostgreSQL 16, Valkey 8, rate-limited Nginx proxy, automatic schema migrations, and automated CI quality/security gates.
+
+### Why / Architectural Rationale
+- **Non-root `solarbear` user + frozen `uv.lock`**: Minimizes container attack surface while guaranteeing deterministic dependency versions across local development and CI.
+- **Nginx reverse proxy layer**: Enforces request rate limits, body caps, and security headers before traffic reaches FastAPI workers.
