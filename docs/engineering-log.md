@@ -81,3 +81,24 @@ Every feature ported or engineered in **Solar Bear** is tracked with what was bu
 - **Base UI `ContextMenuTrigger` `render` prop + `error.tsx` boundary**: Ensures valid DOM semantics and graceful recovery when opening deleted or unauthorized project IDs.
 
 
+---
+
+## PR #6 — `07-editor-store-and-codemirror`
+**Milestone:** M2 — Code Editor + Tabs (State Store & CodeMirror 6 Core)
+
+### What Was Built
+- **Zustand Editor Store (`src/features/editor/store/use-editor-store.ts`) & Hook (`src/features/editor/hooks/use-editor.ts`)**: Per-project tab management (`openTabs`, `activeTabId`, `previewTabId`, `dirtyTabIds`) supporting VSCode-style preview vs pinned tabs, auto-promotion of preview tabs upon editing, and dirty state tracking.
+- **CodeMirror 6 Extensions (`src/features/editor/extensions/`)**:
+  - `custom-setup.ts`: Line numbers, fold gutter, history, bracket matching, close brackets, search, multi-cursor selection, autocompletion
+  - `language-extension.ts`: JS, JSX, TS, TSX, Python, HTML, CSS, JSON/JSONC, Markdown/MDX syntax highlighting
+  - `minimap.ts`: Code minimap via `@replit/codemirror-minimap`
+  - `theme.ts`: Transparent background + `--font-plex-mono` typography + slim scrollbars paired with One Dark
+- **CodeEditor Component (`src/features/editor/components/code-editor.tsx`)**: Mounts CodeMirror 6 with `@replit/codemirror-indentation-markers`, `Tab` indentation, and `Mod-s` (`Cmd/Ctrl+S`) immediate save hook.
+
+### Problem Solved
+- Selecting a file in Milestone 1 only displayed a static read-only `<pre>` placeholder with no multi-tab state, dirty tracking, language highlighting, minimap, or editable CodeMirror surface.
+
+### Why / Architectural Rationale
+- **Callback refs inside `CodeEditor`**: Holding `onChange` and `onSave` in refs guarantees parent re-renders (e.g., dirty indicator updates) never destroy and recreate `EditorView` or reset cursor position.
+- **Auto-pin on dirty**: Calling `markDirty(projectId, fileId, true)` clears `previewTabId` if that tab was a preview tab, matching standard IDE ergonomics so unsaved edits aren't overwritten by single-clicking another file.
+- **Explicit `@codemirror/*` packages**: Installing core CodeMirror packages explicitly avoids implicit peer resolution issues across TypeScript and Next.js Turbopack.
