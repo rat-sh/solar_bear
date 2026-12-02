@@ -121,3 +121,24 @@ Every feature ported or engineered in **Solar Bear** is tracked with what was bu
 - **Flush-on-switch (`pendingEditRef`)**: Guarantees debounced edits are persisted to Convex even if the user immediately clicks another tab or closes the panel before 1200ms elapses.
 - **Visibility toggle (`visible` / `invisible`) on `editor` tab**: Matches Polaris so switching to Canvas or Preview preserves open editor scroll/cursor position instead of unmounting CodeMirror.
 - **Store-coupled `FileExplorer` + `Tree`**: Removes prop drilling and automatically opens newly created files in pinned tabs and closes tabs when deleted.
+
+---
+
+## PR #8 — `09-ai-providers-system-and-inngest`
+**Milestone:** M3 — AI Chat + Inline Intelligence (Providers, Convex System Bridge & Inngest Orchestration)
+
+### What Was Built
+- **Multi-Provider AI Registry (`src/lib/ai-models.ts`) & Store (`src/features/ai/store/use-ai-settings-store.ts`)**: Unified catalog supporting Google Gemini (`gemini-2.5-flash`, `gemini-2.5-pro`) and Anthropic Claude (`claude-sonnet-4-20250514`, `claude-3-5-haiku-20241022`) for both Vercel AI SDK and `@inngest/agent-kit`, plus Zustand store for selected model, Prompt Refiner toggle, and attached editor snippet.
+- **Internal Convex System API (`convex/system.ts`) & HTTP Client (`src/lib/convex-client.ts`)**: Authenticated server-only queries/mutations (`SOLAR_BEAR_INTERNAL_KEY` with fallback) for conversation messages, processing status, title updates, and agent project file CRUD.
+- **Inngest v4 Agent Pipeline**:
+  - `src/inngest/client.ts` & `src/app/api/inngest/route.ts`
+  - `src/features/conversations/inngest/tools/*` (7 workspace file tools backed by shared `validateParentFolder` and `requireExistingItem` helpers)
+  - `src/features/conversations/inngest/process-message.ts` (durable multi-turn agent loop with auto-titling and cancellation).
+
+### Problem Solved
+- Polaris hardcoded Anthropic Claude models and duplicated folder/file lookup logic across every Inngest tool file, while its Inngest v3 3-argument `createFunction` signature would fail typechecking under `inngest@4`.
+
+### Why / Architectural Rationale
+- **Provider-agnostic resolver (`resolveAiSdkModel` / `resolveAgentKitModel`)**: Supports Gemini free-tier defaults and Claude flagship coding models seamlessly from a single model selector, with deterministic fallback when only one key is configured.
+- **Shared `tool-helpers.ts`**: Eliminates duplicated `getFileById` folder/file checks across `createFiles`, `createFolder`, `updateFile`, `renameFile`, and `deleteFiles`.
+- **Inngest v4 `triggers` config**: Uses the v4 `createFunction({ triggers: ... }, handler)` contract verified against installed SDK definitions.
