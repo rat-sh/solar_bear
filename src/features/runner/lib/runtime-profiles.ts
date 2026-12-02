@@ -31,9 +31,17 @@ export interface CodeRunResult {
   language: RunnerLanguageId;
   receiptId: string | null;
   workspaceHash: string | null;
-  source: "docker-sandbox" | "unavailable";
+  source: "docker-sandbox" | "local-toolchain" | "unavailable";
+  resolvedPath?: string | null;
   entryPath: string;
   ranAt: string;
+}
+
+export interface DetectedToolchainEntry {
+  id: string;
+  label: string;
+  path: string | null;
+  available: boolean;
 }
 
 export const RUNNER_PROFILES: Record<RunnerLanguageId, RunnerProfileMeta> = {

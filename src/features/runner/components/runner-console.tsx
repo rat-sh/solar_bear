@@ -238,6 +238,12 @@ export const RunnerConsole = ({
                   )}
                 </div>
 
+                {lastResult.resolvedPath && (
+                  <div className="text-[11px] font-mono text-muted-foreground bg-background/50 px-2 py-1 rounded border border-border/50 truncate">
+                    Runtime path: {lastResult.resolvedPath}
+                  </div>
+                )}
+
                 {lastResult.stdout && (
                   <pre className="whitespace-pre-wrap text-foreground leading-relaxed">
                     {lastResult.stdout}

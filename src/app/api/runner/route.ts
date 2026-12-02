@@ -3,8 +3,12 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import {
+  detectAllToolchains,
+  runWithLocalToolchain,
+  unavailableResult,
+} from "@/features/runner/lib/local-toolchain";
+import {
   type CodeRunResult,
-  RUNNER_PROFILES,
   type RunnerLanguageId,
 } from "@/features/runner/lib/runtime-profiles";
 
@@ -49,29 +53,19 @@ interface EngineRunResponse {
   timed_out: boolean;
 }
 
-function buildUnavailableResult(params: {
-  entryPath: string;
-  language: RunnerLanguageId;
-  reason: string;
-}): CodeRunResult {
-  const profile = RUNNER_PROFILES[params.language];
-  return {
-    passed: false,
-    exitCode: -1,
-    stdout: "",
-    stderr:
-      `${params.reason}\n` +
-      `Start solar_bear_engine (port 8000/8080) and Docker Desktop so ${profile.label} (${profile.image}) runs in an isolated --network=none container.`,
-    durationMs: 0,
-    timedOut: false,
-    image: profile.image,
-    language: params.language,
-    receiptId: null,
-    workspaceHash: null,
-    source: "unavailable",
-    entryPath: params.entryPath,
-    ranAt: new Date().toISOString(),
-  };
+export async function GET() {
+  const { userId } = await auth();
+  if (!userId) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const engineUrl =
+    process.env.SOLAR_BEAR_ENGINE_URL?.trim().replace(/\/+$/, "") || null;
+  return NextResponse.json({
+    dockerEngineConfigured: Boolean(engineUrl),
+    dockerEngineUrl: engineUrl,
+    toolchains: detectAllToolchains(),
+  });
 }
 
 export async function POST(request: Request) {
@@ -98,80 +92,73 @@ export async function POST(request: Request) {
     const engineToken =
       process.env.SOLAR_BEAR_ENGINE_TOKEN?.trim() || "dev-solar-bear-token";
 
-    if (!engineUrl) {
-      return NextResponse.json(
-        buildUnavailableResult({
-          entryPath,
-          language,
-          reason: "SOLAR_BEAR_ENGINE_URL is not configured.",
-        }),
-      );
-    }
-
-    try {
-      const response = await fetch(`${engineUrl}/v1/sandbox/run`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${engineToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          project_id: projectId,
-          entry_path: entryPath,
-          files,
-          language,
-          stdin,
-          timeout_seconds: timeoutSeconds,
-        }),
-        signal: AbortSignal.timeout(45_000),
-      });
-
-      if (!response.ok) {
-        const detail = (await response.json().catch(() => ({}))) as {
-          detail?: string;
-        };
-        return NextResponse.json(
-          buildUnavailableResult({
-            entryPath,
+    if (engineUrl) {
+      try {
+        const response = await fetch(`${engineUrl}/v1/sandbox/run`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${engineToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            project_id: projectId,
+            entry_path: entryPath,
+            files,
             language,
-            reason: `Sandbox engine returned HTTP ${response.status}${detail.detail ? `: ${detail.detail}` : ""}.`,
+            stdin,
+            timeout_seconds: timeoutSeconds,
           }),
-        );
-      }
+          signal: AbortSignal.timeout(45_000),
+        });
 
-      const payload = (await response.json()) as EngineRunResponse;
-      const passed = payload.status === "passed" && payload.exit_code === 0;
-      return NextResponse.json({
-        passed,
-        exitCode: payload.exit_code,
-        stdout: payload.stdout,
-        stderr: payload.stderr,
-        durationMs: payload.duration_ms,
-        timedOut: payload.timed_out,
-        image: payload.image,
-        language: payload.language ?? language,
-        receiptId: payload.receipt_id,
-        workspaceHash: payload.workspace_hash,
-        source: "docker-sandbox",
-        entryPath,
-        ranAt: new Date().toISOString(),
-      } satisfies CodeRunResult);
-    } catch (err) {
+        if (response.ok) {
+          const payload = (await response.json()) as EngineRunResponse;
+          // If Docker daemon inside engine is stopped (exit_code === -1), fall through to host toolchain
+          if (payload.exit_code !== -1) {
+            return NextResponse.json({
+              passed: payload.status === "passed" && payload.exit_code === 0,
+              exitCode: payload.exit_code,
+              stdout: payload.stdout,
+              stderr: payload.stderr,
+              durationMs: payload.duration_ms,
+              timedOut: payload.timed_out,
+              image: payload.image,
+              language: payload.language ?? language,
+              receiptId: payload.receipt_id,
+              workspaceHash: payload.workspace_hash,
+              source: "docker-sandbox",
+              resolvedPath: `${engineUrl}/v1/sandbox/run`,
+              entryPath,
+              ranAt: new Date().toISOString(),
+            } satisfies CodeRunResult);
+          }
+        }
+      } catch {
+        // Fall through cleanly to local JDK/Python/GCC/Node toolchain runner in dev
+      }
+    }
+
+    if (process.env.NODE_ENV === "production") {
       return NextResponse.json(
-        buildUnavailableResult({
+        unavailableResult(
           entryPath,
           language,
-          reason:
-            err instanceof Error
-              ? `Sandbox engine unreachable: ${err.message}.`
-              : "Sandbox engine unreachable.",
-        }),
+          "Host toolchain execution is disabled in production; configure SOLAR_BEAR_ENGINE_URL with Docker Sandbox.",
+        ),
       );
     }
+
+    const localResult = await runWithLocalToolchain({
+      entryPath,
+      files,
+      language,
+      stdin,
+    });
+    return NextResponse.json(localResult);
   } catch (error) {
     console.error("Code runner route error:", error);
     return NextResponse.json(
-      { error: "Failed to run code in sandbox" },
+      { error: "Failed to run code" },
       { status: 500 },
     );
   }
