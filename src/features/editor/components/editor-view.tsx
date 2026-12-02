@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useCallback, useEffect, useRef } from "react";
 import { AlertTriangleIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -20,6 +19,7 @@ import { useEditor } from "../hooks/use-editor";
 import { CodeEditor } from "./code-editor";
 import { EditorStatusBar } from "./editor-status-bar";
 import { FileBreadcrumbs } from "./file-breadcrumbs";
+import { SolarBearWelcome } from "./solar-bear-welcome";
 import { TopNavigation } from "./top-navigation";
 
 const DEBOUNCE_MS = 1200;
@@ -79,28 +79,7 @@ export const EditorView = ({ projectId }: { projectId: Id<"projects"> }) => {
 
   const editorPane = (
     <div className="size-full bg-background">
-      {!activeFile && (
-        <div className="size-full flex flex-col items-center justify-center gap-3 p-6 text-center">
-          <Image
-            src="/logo.svg"
-            alt="Solar Bear"
-            width={48}
-            height={48}
-            className="opacity-25 grayscale"
-          />
-          <div className="space-y-1 max-w-sm">
-            <p className="text-sm font-medium text-foreground/80">
-              Select a file to start editing
-            </p>
-            <p className="text-xs text-muted-foreground">
-              Press <kbd className="px-1 rounded bg-muted">Ctrl+P</kbd> to jump
-              to a file, <kbd className="px-1 rounded bg-muted">Ctrl+Shift+P</kbd>{" "}
-              for commands, or <kbd className="px-1 rounded bg-muted">F5</kbd> to
-              run C/C++/Java/Python/SQL without AI.
-            </p>
-          </div>
-        </div>
-      )}
+      {!activeFile && <SolarBearWelcome />}
       {isActiveFileText && activeFile && (
         <CodeEditor
           key={activeFile._id}
