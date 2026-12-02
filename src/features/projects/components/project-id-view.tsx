@@ -1,7 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Code2Icon, LayersIcon, PlayIcon } from "lucide-react";
+import {
+  Code2Icon,
+  LayersIcon,
+  MessageSquareIcon,
+  PlayIcon,
+  RadarIcon,
+} from "lucide-react";
 
 import {
   ResizableHandle,
@@ -11,12 +17,14 @@ import {
 import { VisualCanvas } from "@/features/canvas/components/visual-canvas";
 import { ConversationSidebar } from "@/features/conversations/components/conversation-sidebar";
 import { EditorView } from "@/features/editor/components/editor-view";
+import { BlastRadiusPanel } from "@/features/intelligence/components/blast-radius-panel";
 import { cn } from "@/lib/utils";
 
 import { Id } from "../../../../convex/_generated/dataModel";
 import { FileExplorer } from "./file-explorer";
 
 type WorkspaceTab = "editor" | "canvas" | "preview";
+type RightSidebarTab = "chat" | "impact";
 
 const ViewTab = ({
   label,
@@ -57,6 +65,7 @@ export const ProjectIdView = ({
   projectId: Id<"projects">;
 }) => {
   const [activeView, setActiveView] = useState<WorkspaceTab>("editor");
+  const [rightTab, setRightTab] = useState<RightSidebarTab>("chat");
 
   return (
     <div className="w-full h-full flex flex-col">
@@ -113,7 +122,52 @@ export const ProjectIdView = ({
               maxSize={540}
               collapsible
             >
-              <ConversationSidebar projectId={projectId} />
+              <div className="h-full flex flex-col">
+                <div className="h-8 flex items-center bg-sidebar border-b shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setRightTab("chat")}
+                    className={cn(
+                      "flex-1 h-full flex items-center justify-center gap-1.5 text-xs font-medium border-r cursor-pointer transition-colors",
+                      rightTab === "chat"
+                        ? "bg-background text-foreground"
+                        : "text-muted-foreground hover:bg-accent/30",
+                    )}
+                  >
+                    <MessageSquareIcon className="size-3.5" />
+                    <span>Agent Chat</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRightTab("impact")}
+                    className={cn(
+                      "flex-1 h-full flex items-center justify-center gap-1.5 text-xs font-medium cursor-pointer transition-colors",
+                      rightTab === "impact"
+                        ? "bg-background text-foreground"
+                        : "text-muted-foreground hover:bg-accent/30",
+                    )}
+                  >
+                    <RadarIcon className="size-3.5" />
+                    <span>Blast Radius</span>
+                  </button>
+                </div>
+
+                <div className="flex-1 min-h-0 relative">
+                  <div
+                    className={cn(
+                      "absolute inset-0",
+                      rightTab === "chat" ? "visible" : "invisible",
+                    )}
+                  >
+                    <ConversationSidebar projectId={projectId} />
+                  </div>
+                  {rightTab === "impact" && (
+                    <div className="absolute inset-0">
+                      <BlastRadiusPanel projectId={projectId} />
+                    </div>
+                  )}
+                </div>
+              </div>
             </ResizablePanel>
           </ResizablePanelGroup>
         </div>
