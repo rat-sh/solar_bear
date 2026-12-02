@@ -28,6 +28,7 @@ class SandboxIsolationSpec:
     pids_limit: int = 64
     timeout_seconds: int = 30
     read_only_root: bool = True
+    allow_exec_scratch: bool = False
 
     def to_dict(self) -> dict[str, object]:
         return asdict(self)
@@ -127,11 +128,17 @@ class DockerSandboxRunner:
         files: list[SandboxFileInput],
         command: str,
         spec: SandboxIsolationSpec,
+        stdin: str = "",
     ) -> SandboxExecutionResult:
         started = time.monotonic()
         with tempfile.TemporaryDirectory(prefix="solar_bear_sbx_") as tmpdir:
-            workspace_dir = Path(tmpdir)
+            root_dir = Path(tmpdir)
+            workspace_dir = root_dir / "ws"
+            workspace_dir.mkdir(parents=True, exist_ok=True)
             _stage_workspace(workspace_dir, files)
+
+            stdin_file = root_dir / "stdin.txt"
+            stdin_file.write_text(stdin, encoding="utf-8")
 
             try:
                 client = self._get_client()
@@ -146,6 +153,16 @@ class DockerSandboxRunner:
                     timed_out=False,
                 )
 
+            tmpfs_flags = (
+                "rw,nosuid,nodev,size=96m"
+                if spec.allow_exec_scratch
+                else "rw,noexec,nosuid,size=64m"
+            )
+            volumes: dict[str, dict[str, str]] = {
+                str(workspace_dir): {"bind": "/workspace", "mode": "ro"},
+                str(stdin_file): {"bind": "/run_in/stdin.txt", "mode": "ro"},
+            }
+
             container: ContainerHandle | None = None
             try:
                 container = client.containers.run(
@@ -153,10 +170,10 @@ class DockerSandboxRunner:
                     command=["sh", "-lc", command],
                     detach=True,
                     network_mode=spec.network_mode,
-                    volumes={str(workspace_dir): {"bind": "/workspace", "mode": "ro"}},
+                    volumes=volumes,
                     working_dir="/workspace",
                     read_only=spec.read_only_root,
-                    tmpfs={"/tmp": "rw,noexec,nosuid,size=64m"},  # nosec B108 - container tmpfs
+                    tmpfs={"/tmp": tmpfs_flags},  # nosec B108 - container tmpfs
                     mem_limit=spec.mem_limit,
                     nano_cpus=spec.nano_cpus,
                     pids_limit=spec.pids_limit,
