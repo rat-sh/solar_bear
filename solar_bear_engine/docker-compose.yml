@@ -1,0 +1,65 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: solar_bear
+      POSTGRES_USER: solarbear
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-solarbear}
+    volumes:
+      - solar_bear_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U solarbear -d solar_bear"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  valkey:
+    image: valkey/valkey:8-alpine
+    restart: unless-stopped
+    command: ["valkey-server", "--appendonly", "yes"]
+    volumes:
+      - solar_bear_valkey_data:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      SOLAR_BEAR_ENV: ${SOLAR_BEAR_ENV:-development}
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://solarbear:solarbear@postgres:5432/solar_bear}
+      VALKEY_URL: ${VALKEY_URL:-redis://valkey:6379/0}
+      API_TOKEN_HASHES: ${API_TOKEN_HASHES:-}
+      DEV_API_TOKEN: ${DEV_API_TOKEN:-dev-solar-bear-token}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "${ENGINE_PORT:-8080}:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  solar_bear_pg_data:
+  solar_bear_valkey_data:
