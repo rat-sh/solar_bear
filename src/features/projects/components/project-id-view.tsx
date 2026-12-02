@@ -18,6 +18,8 @@ import { VisualCanvas } from "@/features/canvas/components/visual-canvas";
 import { ConversationSidebar } from "@/features/conversations/components/conversation-sidebar";
 import { EditorView } from "@/features/editor/components/editor-view";
 import { BlastRadiusPanel } from "@/features/intelligence/components/blast-radius-panel";
+import { PreviewView } from "@/features/preview/components/preview-view";
+import { VerificationBadge } from "@/features/sandbox/components/verification-badge";
 import { cn } from "@/lib/utils";
 
 import { Id } from "../../../../convex/_generated/dataModel";
@@ -66,6 +68,7 @@ export const ProjectIdView = ({
 }) => {
   const [activeView, setActiveView] = useState<WorkspaceTab>("editor");
   const [rightTab, setRightTab] = useState<RightSidebarTab>("chat");
+  const [previewMounted, setPreviewMounted] = useState(false);
 
   return (
     <div className="w-full h-full flex flex-col">
@@ -85,10 +88,15 @@ export const ProjectIdView = ({
         <ViewTab
           label="Preview"
           icon={PlayIcon}
-          badge="M6"
           isActive={activeView === "preview"}
-          onClick={() => setActiveView("preview")}
+          onClick={() => {
+            setPreviewMounted(true);
+            setActiveView("preview");
+          }}
         />
+        <div className="ml-auto pr-2 flex items-center gap-2">
+          <VerificationBadge projectId={projectId} />
+        </div>
       </nav>
 
       <div className="flex-1 relative overflow-hidden">
@@ -178,14 +186,14 @@ export const ProjectIdView = ({
           </div>
         )}
 
-        {activeView === "preview" && (
-          <div className="h-full flex flex-col items-center justify-center p-6 text-center gap-2 bg-background">
-            <PlayIcon className="size-8 text-muted-foreground/60" />
-            <p className="text-sm font-medium">Sandbox & Live Preview</p>
-            <p className="text-xs text-muted-foreground max-w-md">
-              WebContainer runtime and Docker sandbox verification receipts land
-              in Milestone 6.
-            </p>
+        {previewMounted && (
+          <div
+            className={cn(
+              "absolute inset-0",
+              activeView === "preview" ? "visible" : "invisible",
+            )}
+          >
+            <PreviewView projectId={projectId} enabled={previewMounted} />
           </div>
         )}
       </div>
