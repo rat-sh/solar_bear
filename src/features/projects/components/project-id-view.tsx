@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils";
 import { Id } from "../../../../convex/_generated/dataModel";
 import { ExportPopover } from "./export-popover";
 import { FileExplorer } from "./file-explorer";
+import { IdeCommandPalette } from "./ide-command-palette";
 
 type WorkspaceTab = "editor" | "canvas" | "preview";
 type RightSidebarTab = "chat" | "impact";
@@ -73,6 +74,14 @@ export const ProjectIdView = ({
 
   return (
     <div className="w-full h-full flex flex-col">
+      <IdeCommandPalette
+        projectId={projectId}
+        onSelectWorkspaceTab={(tab) => {
+          if (tab === "preview") setPreviewMounted(true);
+          setActiveView(tab);
+        }}
+        onSelectRightTab={setRightTab}
+      />
       <nav className="h-8.5 flex items-center bg-sidebar border-b shrink-0">
         <ViewTab
           label="Code"
