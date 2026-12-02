@@ -248,3 +248,24 @@ Every feature ported or engineered in **Solar Bear** is tracked with what was bu
 
 ### Why / Architectural Rationale
 - **Seamless workspace tab switching**: Developers can draw tables/routes in `Canvas`, click `Sync To Code`, and switch back to `Code` to see generated SQL/TSX files immediately in File Explorer and CodeMirror without losing editor state.
+
+---
+
+## PR #14 — `15-engine-fastapi-sqlalchemy-auth`
+**Milestone:** M5 — Code Intelligence Engine (Python 3.12 + FastAPI + SQLAlchemy 2.0 + Auth)
+
+### What Was Built
+- **`solar_bear_engine/`** standalone Python 3.12 + FastAPI microservice inside `solar_bear/`:
+  - `pyproject.toml`, `.python-version`, `.env.example`, `README.md`
+  - SQLAlchemy 2.0 `Mapped` models (`GraphSnapshot`, `GraphNodeModel`, `GraphEdgeModel`, `FileExtractionCache`, `ApiToken`) in `src/solar_bear_engine/db/models.py`
+  - Initial Alembic migration `alembic/versions/0001_initial_graph_schema.py`
+  - Constant-time SHA-256 Bearer token verification (`src/solar_bear_engine/auth.py`)
+  - Liveness/readiness probes `/healthz` & `/readyz` (`src/solar_bear_engine/api/routes_health.py`)
+  - Integration tests (`tests/test_health_and_auth.py`).
+
+### Problem Solved
+- Established the isolated Python 3.12 code intelligence backend with hashed API token auth, database schema migrations, and readiness probing before layering in AST/tree-sitter graph indexing.
+
+### Why / Architectural Rationale
+- **Standalone Python service inside `solar_bear/solar_bear_engine/`**: Keeps Python dependencies, `.venv`, and Docker infrastructure cleanly isolated from Next.js while recording all Milestone 5 PRs in the single `rat-sh/solar_bear` Git graph.
+- **SQLAlchemy 2.0 + SQLite/PostgreSQL dual support**: Uses PostgreSQL 16 in Docker/production and zero-infra SQLite in fast unit/CI runs.
