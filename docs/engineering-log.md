@@ -359,3 +359,25 @@ Every feature ported or engineered in **Solar Bear** is tracked with what was bu
 ### Why / Architectural Rationale
 - **Composite `(project_id, idempotency_key)` DB uniqueness + `IntegrityError` handling**: Prevents duplicate container spawns even under simultaneous parallel requests without external lock brokers.
 - **Explicit capability drops & read-only root/workspace mounts**: Prevents untrusted project scripts from modifying workspace files or reaching external networks during verification.
+
+---
+
+## PR #19 — `20-webcontainer-preview-and-sandbox-ui`
+**Milestone:** M6 — Sandbox Verification + Preview (WebContainer Live Preview & Verification Badge UI)
+
+### What Was Built
+- **Cross-Origin Isolation (`next.config.ts`)**: Added `Cross-Origin-Embedder-Policy: credentialless` and `Cross-Origin-Opener-Policy: same-origin` headers required for `SharedArrayBuffer` / WebContainer runtime.
+- **WebContainer Preview (`src/features/preview/`)**:
+  - `utils/file-tree.ts`: Converts flat Convex `parentId` files into nested `@webcontainer/api` `FileSystemTree` with unit test coverage (`utils/__tests__/file-tree.test.ts`).
+  - `hooks/use-webcontainer.ts`: Boots `@webcontainer/api`, mounts workspace, runs project install/dev commands, hot-reloads file edits, and guards `window.crossOriginIsolated`.
+  - `components/{preview-terminal.tsx,preview-settings-popover.tsx,preview-view.tsx}`: XTerm 6 terminal output, install/dev command settings persisted to Convex `projects.settings`, and `ResizablePanelGroup` vertical layout.
+- **Verification Status Badge & Proxy (`src/app/api/sandbox/route.ts`, `src/features/sandbox/components/verification-badge.tsx`, `src/features/projects/components/project-id-view.tsx`)**:
+  - Clerk-authenticated `POST /api/sandbox` forwarding `Idempotency-Key` and workspace snapshot to `SOLAR_BEAR_ENGINE_URL/v1/sandbox/verify` (with deterministic local SHA-256 verification receipt fallback when offline).
+  - IDE top-bar `VerificationBadge` tracking `idle -> queued -> running -> passed | failed` states with an immutable receipt inspector dialog.
+
+### Problem Solved
+- Completed interactive browser-based preview (`WebContainer`) and one-click sandbox verification status/receipt visibility directly inside the Solar Bear workspace bar.
+
+### Why / Architectural Rationale
+- **Lazy mount (`previewMounted` state) with preserved visibility**: Defers heavy WebContainer boot until the user clicks `Preview`, then keeps the dev server alive when toggling back to `Code` or `Canvas`.
+- **Base UI + `react-resizable-panels` consistency**: Migrated Polaris's Allotment/Radix preview layout onto Solar Bear's unified panel and Base UI primitives without adding duplicate UI dependencies.
