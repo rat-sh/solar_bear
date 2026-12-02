@@ -1,19 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import {
-  BotIcon,
-  Code2Icon,
-  LayersIcon,
-  PlayIcon,
-  SparklesIcon,
-} from "lucide-react";
+import { Code2Icon, LayersIcon, PlayIcon } from "lucide-react";
 
 import {
   ResizableHandle,
   ResizablePanel,
   ResizablePanelGroup,
 } from "@/components/ui/resizable";
+import { ConversationSidebar } from "@/features/conversations/components/conversation-sidebar";
 import { EditorView } from "@/features/editor/components/editor-view";
 import { cn } from "@/lib/utils";
 
@@ -52,36 +47,6 @@ const ViewTab = ({
         </span>
       )}
     </button>
-  );
-};
-
-const ChatSwarmPlaceholder = () => {
-  return (
-    <div className="h-full flex flex-col bg-sidebar">
-      <div className="h-7 px-3 border-b bg-accent/60 flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-1.5">
-          <BotIcon className="size-3.5 text-muted-foreground" />
-          <span className="text-xs font-semibold uppercase tracking-wide">
-            Agent Chat
-          </span>
-        </div>
-        <span className="text-[10px] px-1.5 py-0.5 rounded bg-background text-muted-foreground border">
-          M3 / M7
-        </span>
-      </div>
-      <div className="flex-1 flex flex-col items-center justify-center p-6 text-center gap-3">
-        <SparklesIcon className="size-7 text-muted-foreground/70" />
-        <div className="space-y-1 max-w-xs">
-          <p className="text-sm font-medium text-foreground">
-            Prompt Refiner & Swarm Panel
-          </p>
-          <p className="text-xs text-muted-foreground">
-            Streaming AI chat, Prompt Refiner clarification specs (M3), and the
-            Lead + specialized agent swarm dashboard (M7) dock in this panel.
-          </p>
-        </div>
-      </div>
-    </div>
   );
 };
 
@@ -143,12 +108,12 @@ export const ProjectIdView = ({
             <ResizableHandle withHandle />
 
             <ResizablePanel
-              defaultSize={340}
-              minSize={240}
-              maxSize={520}
+              defaultSize={360}
+              minSize={260}
+              maxSize={540}
               collapsible
             >
-              <ChatSwarmPlaceholder />
+              <ConversationSidebar projectId={projectId} />
             </ResizablePanel>
           </ResizablePanelGroup>
         </div>
